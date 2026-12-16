@@ -1,0 +1,4 @@
+- Ask finds the class moment that answers a question more often. It now also searches the classes' own words by keyword (opened at the second they were said), searches with a question's key words rather than the whole sentence, and merges the meaning and keyword searches by rank before the reranker reads the best forty.
+- One long class no longer fills the sources: at most two moments of a recording are kept.
+- A class moment Ask chooses carries the minute and a half said after it, so a quote is read in context.
+- The teacher is now shown for every class in the class catalog, not only the classes that have notes, so the Bishops' and Deacons' teaching can come first.
