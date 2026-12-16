@@ -80,8 +80,6 @@ var IdentityError = class extends Error {
     this.status = status;
     this.reason = reason;
   }
-  status;
-  reason;
 };
 var validFirebaseUid = (uid) => typeof uid === "string" && uid.length > 0 && uid.length <= 128 && uid !== "." && uid !== ".." && !/[\u0000-\u001f/]/.test(uid);
 async function verifyFirebaseIdentity(token, recent = false) {
@@ -605,10 +603,9 @@ async function saveExchange(env, uid, id2, question, answer, replaceLast = false
   if (await env.SUBS.get(goneKey(owner, id2))) return;
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const chat = await getChat(env, uid, id2) ?? { id: id2, title: titleOf(question), created: now, updated: now, turns: [] };
-  if (answer.request && chat.turns.some((turn) => turn.role === "assistant" && turn.request === answer.request)) return;
   const n = chat.turns.length;
   if (replaceLast && n >= 2 && chat.turns[n - 2].role === "user" && chat.turns[n - 2].content.trim() === question.trim()) chat.turns.splice(n - 2, 2);
-  chat.turns.push({ role: "user", content: question }, { role: "assistant", content: answer.content, sources: (answer.sources ?? []).map(slim), followups: answer.followups ?? [], steps: answer.steps ?? [], ...answer.actions?.length ? { actions: answer.actions } : {}, ...answer.cut ? { cut: true } : {}, ...answer.coverage ? { plan: answer.plan, coverage: answer.coverage, ...answer.partial ? { partial: true, unfinished: answer.unfinished } : {} } : {}, ...answer.request ? { request: answer.request, answer_id: answer.answer_id, model: answer.model } : {} });
+  chat.turns.push({ role: "user", content: question }, { role: "assistant", content: answer.content, sources: (answer.sources ?? []).map(slim), followups: answer.followups ?? [], steps: answer.steps ?? [], ...answer.actions?.length ? { actions: answer.actions } : {}, ...answer.cut ? { cut: true } : {}, ...answer.coverage ? { plan: answer.plan, coverage: answer.coverage, ...answer.partial ? { partial: true, unfinished: answer.unfinished } : {} } : {} });
   chat.turns = chat.turns.slice(-MAX_TURNS);
   chat.updated = now;
   await put(env, owner, chatKey(owner, id2), chat);
@@ -744,10 +741,6 @@ function grantStatements(env, owner, g, now) {
     env.DB.prepare(`INSERT OR IGNORE INTO credit_ledger (user_id, at, type, amount_mc, lot_id, ref, detail)
       SELECT user_id, ?, ?, granted_mc, id, source, ? FROM credit_lots WHERE user_id = ? AND source = ?`).bind(now, g.type, g.detail === void 0 ? null : JSON.stringify(g.detail), owner, g.source)
   ];
-}
-async function wallet(env, owner, now = Date.now()) {
-  await ensureCreditTables(env);
-  return walletOf(await lotsOf(env, owner), now);
 }
 async function adjust(env, owner, mc, ref, note, now = Date.now()) {
   await ensureCreditTables(env);
@@ -1941,68 +1934,6 @@ async function forgetTopupReminder(env, uid) {
   return Number(r.meta.changes ?? 0) > 0;
 }
 
-// src/requests.ts
-var pidOf = (env, who2) => typeof who2 === "number" ? pid(env, who2) : Promise.resolve(who2);
-var asPids = async (env, users) => Promise.all(users.map((u) => typeof u === "number" ? pid(env, u) : u));
-var sealOwner = (video) => `notereq:${video}`;
-async function tellersOf(env, r) {
-  if (!r?.tell) return [];
-  const list = await open(env, sealOwner(r.video), r.tell);
-  return Array.isArray(list) ? list.map(({ pid: p, name, via, chat }) => ({ pid: p, name, via, ...chat ? { chat } : {} })) : [];
-}
-var sealTellers = (env, video, list) => list.length ? seal(env, sealOwner(video), list) : Promise.resolve(void 0);
-async function withoutReader(env, r, who2) {
-  const me = await pidOf(env, who2);
-  if (!r.users.some((u) => u === me || u === who2)) return r;
-  const count = Math.max(0, r.count - 1);
-  if (!count) return null;
-  const tell = (await tellersOf(env, r)).filter((t) => t.pid !== me);
-  return { ...r, users: r.users.filter((u) => u !== me && u !== who2), count, tell: await sealTellers(env, r.video, tell) };
-}
-async function askedBy(env, r, who2) {
-  if (!r) return false;
-  const me = await pidOf(env, who2);
-  return r.users.some((u) => u === me || u === who2);
-}
-var VIDEO = /^[A-Za-z0-9_-]{11}$/;
-var key = (video) => `notereq:${video}`;
-var MILESTONES = /* @__PURE__ */ new Set([1, 5, 10, 25, 50, 100]);
-var validVideo = (video) => VIDEO.test(video);
-async function requestNotes(env, video, asker, title, now = /* @__PURE__ */ new Date(), notify, tell = false) {
-  if (!validVideo(video)) throw new Error("bad-video");
-  const who2 = typeof asker === "number" ? asker : asker.pid;
-  const me = await pidOf(env, who2);
-  const at = now.toISOString();
-  const cur = await env.SUBS.get(key(video), "json");
-  const asked2 = await askedBy(env, cur, who2);
-  const tellers = await tellersOf(env, cur);
-  const told = tellers.some((t) => t.pid === me);
-  if (asked2 && (told || !tell)) return { count: cur.count, mine: true, added: false, tell: told };
-  const a = typeof asker === "number" ? { pid: me, name: "", via: "telegram", chat: asker } : asker;
-  const nextTell = tell && !told ? [...tellers, {
-    pid: me,
-    name: a.name.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 64),
-    via: a.via,
-    ...a.via === "telegram" && a.chat ? { chat: a.chat } : {}
-  }] : tellers;
-  const base = cur ? asked2 ? cur : { ...cur, title: cur.title || title, count: cur.count + 1, users: [...await asPids(env, cur.users), me].slice(-5e3), last: at } : { video, title: title.slice(0, 200), count: 1, users: [me], first: at, last: at };
-  const next = { ...base, tell: await sealTellers(env, video, nextTell.slice(-5e3)) };
-  await env.SUBS.put(key(video), JSON.stringify(next), { metadata: { title: next.title, count: next.count, last: next.last } });
-  if (!asked2 && notify && MILESTONES.has(next.count)) await notify(next);
-  return { count: next.count, mine: true, added: !asked2, tell: tell || told };
-}
-
-// src/notes-ready.ts
-import { GrammyError as GrammyError5 } from "grammy";
-var readyKey = (p) => `notesready:${p}`;
-var READY_TTL = 60 * 24 * 3600;
-async function forgetReady(env, who2) {
-  const k = readyKey(typeof who2 === "number" ? await pid(env, who2) : who2);
-  const had = !!await env.SUBS.get(k);
-  await env.SUBS.delete(k);
-  return had;
-}
-
 // src/firestore-admin.ts
 import { importPKCS8 as importPKCS82, SignJWT as SignJWT2 } from "jose";
 var PROJECT2 = "cyberjudah-app";
@@ -2133,106 +2064,10 @@ async function deleteAccountSyncMarks(env, uid) {
   return names.length;
 }
 
-// src/research-policy.mjs
-var MAX_RESEARCH_MS = 11e4;
-
-// src/ask-requests.ts
-var RETAIN_MS = 180 * 864e5;
-var ready3 = /* @__PURE__ */ new WeakMap();
-async function tables(env) {
-  let work = ready3.get(env.DB);
-  if (!work) {
-    work = env.DB.batch([
-      env.DB.prepare(`CREATE TABLE IF NOT EXISTS ask_requests (
-        owner TEXT NOT NULL, request TEXT NOT NULL, answer_id TEXT NOT NULL, fingerprint TEXT NOT NULL,
-        meter_request TEXT NOT NULL, model TEXT NOT NULL, chat TEXT, state TEXT NOT NULL,
-        started INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
-        payload TEXT, budget_request TEXT, PRIMARY KEY (owner, request))`),
-      env.DB.prepare("CREATE INDEX IF NOT EXISTS ask_requests_expiry ON ask_requests (expires_at)")
-    ]).catch((e) => {
-      ready3.delete(env.DB);
-      throw e;
-    });
-    ready3.set(env.DB, work);
-  }
-  await work;
-}
-async function requestIdentity(env, uid, request, input) {
-  const owner = await pid(env, uid);
-  return {
-    owner,
-    request,
-    fingerprint: await keyedHash(env, "ask-request-input", JSON.stringify([owner, input])),
-    meter_request: await keyedHash(env, "ask-request-meter", JSON.stringify([owner, request]))
-  };
-}
-async function findAskRequest(env, owner, request, now = Date.now()) {
-  await tables(env);
-  return env.DB.prepare("SELECT * FROM ask_requests WHERE owner = ? AND request = ? AND expires_at > ?").bind(owner, request, now).first();
-}
-async function claimAskRequest(env, identity, model, chat, now = Date.now()) {
-  await tables(env);
-  const answerId = crypto.randomUUID();
-  const result = await env.DB.batch([
-    env.DB.prepare("DELETE FROM ask_requests WHERE owner = ? AND request = ? AND expires_at <= ?").bind(identity.owner, identity.request, now),
-    env.DB.prepare(`INSERT OR IGNORE INTO ask_requests
-      (owner, request, answer_id, fingerprint, meter_request, model, chat, state, created_at, expires_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'running', ?, ?)`).bind(identity.owner, identity.request, answerId, identity.fingerprint, identity.meter_request, model, chat ?? null, now, now + RETAIN_MS)
-  ]);
-  const row = await findAskRequest(env, identity.owner, identity.request, now);
-  if (!row) throw new Error("Ask request admission unavailable");
-  return { created: Number(result[1].meta.changes) === 1, row };
-}
-async function saveAskRequest(env, claim2, state, result) {
-  const payload = await seal(env, claim2.owner, result);
-  const saved = await env.DB.prepare(`UPDATE ask_requests SET state = ?, payload = ?
-    WHERE owner = ? AND request = ? AND answer_id = ?${state === "running" ? " AND state = 'running'" : state !== "completed" ? " AND state <> 'completed'" : ""}`).bind(state, payload, claim2.owner, claim2.request, claim2.answer_id).run();
-  if (!Number(saved.meta.changes) && state !== "running") throw new Error("Ask request removed or already completed");
-}
-async function publicAskRequest(env, row, now = Date.now(), reconcile = true) {
-  const stored = row.payload ? await open(env, row.owner, row.payload) : null;
-  if (row.payload && !stored) throw new Error("Ask request cannot be opened");
-  const result = stored ?? { settlement: "pending" };
-  const state = row.state === "running" && now > row.created_at + MAX_RESEARCH_MS + 6e4 ? "interrupted" : row.state;
-  if (reconcile && state !== "running" && result.settlement === "pending") {
-    await ensureCreditTables(env);
-    const usage = await env.DB.prepare("SELECT charged_mc FROM credit_usage WHERE user_id = ? AND request_id = ?").bind(row.owner, row.meter_request).first();
-    if (usage) {
-      result.usage = { charged_mc: usage.charged_mc };
-      result.settlement = "settled";
-    } else if (row.budget_request) {
-      const hold = await env.DB.prepare("SELECT state FROM free_spend_holds WHERE request_id = ?").bind(row.budget_request).first();
-      if (hold?.state === "settled") {
-        if (env.ASK_BILLING === "on") result.usage = { charged_mc: 0, free: true };
-        result.settlement = "settled";
-      }
-    }
-  }
-  if (reconcile && result.usage && !result.usage.free) result.usage = { ...result.usage, balance: await wallet(env, row.owner) };
-  return {
-    request: row.request,
-    answer_id: row.answer_id,
-    model: row.model,
-    state,
-    created_at: row.created_at,
-    ...result,
-    ...state === "interrupted" && !result.error ? { error: "unavailable" } : {}
-  };
-}
-async function deleteAskRequests(env, uid, chat) {
-  await tables(env);
-  await env.DB.prepare(`DELETE FROM ask_requests WHERE owner = ?${chat ? " AND chat = ?" : ""}`).bind(await pid(env, uid), ...chat ? [chat] : []).run();
-}
-async function exportAskRequests(env, uid) {
-  await tables(env);
-  const rows = await env.DB.prepare("SELECT * FROM ask_requests WHERE owner = ? AND expires_at > ? ORDER BY created_at").bind(await pid(env, uid), Date.now()).all();
-  return Promise.all((rows.results ?? []).map((row) => publicAskRequest(env, row, Date.now(), false)));
-}
-
 // src/feedback.ts
-var RETAIN_MS2 = 30 * 864e5;
-var ready4 = /* @__PURE__ */ new WeakMap();
-var tables2 = (env) => ready4.get(env.DB) ?? ready4.set(env.DB, env.DB.batch([
+var RETAIN_MS = 30 * 864e5;
+var ready3 = /* @__PURE__ */ new WeakMap();
+var tables = (env) => ready3.get(env.DB) ?? ready3.set(env.DB, env.DB.batch([
   env.DB.prepare("CREATE TABLE IF NOT EXISTS ask_answer_receipts (id TEXT PRIMARY KEY, owner TEXT NOT NULL, source_ns TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)"),
   env.DB.prepare("CREATE INDEX IF NOT EXISTS ask_answer_receipts_owner ON ask_answer_receipts(owner, created_at)"),
   env.DB.prepare("CREATE INDEX IF NOT EXISTS ask_answer_receipts_expiry ON ask_answer_receipts(expires_at)"),
@@ -2241,12 +2076,12 @@ var tables2 = (env) => ready4.get(env.DB) ?? ready4.set(env.DB, env.DB.batch([
   env.DB.prepare("CREATE TABLE IF NOT EXISTS ask_feedback_limits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, expires_at INTEGER NOT NULL)"),
   env.DB.prepare("CREATE INDEX IF NOT EXISTS ask_feedback_limits_expiry ON ask_feedback_limits(expires_at)")
 ]).catch((error) => {
-  ready4.delete(env.DB);
+  ready3.delete(env.DB);
   throw error;
 })).get(env.DB);
 var feedbackOwner = (env, userId) => pid(env, userId).then((value) => `tg:${value}`);
 async function exportFeedback(env, userId) {
-  await tables2(env);
+  await tables(env);
   const owner = await feedbackOwner(env, userId);
   const [receipts, ratings] = await Promise.all([
     env.DB.prepare("SELECT id AS answer_id, source_ns, created_at, expires_at FROM ask_answer_receipts WHERE owner = ? ORDER BY created_at").bind(owner).all(),
@@ -2255,7 +2090,7 @@ async function exportFeedback(env, userId) {
   return { receipts: receipts.results, ratings: ratings.results };
 }
 async function deleteFeedback(env, userId) {
-  await tables2(env);
+  await tables(env);
   const owner = await feedbackOwner(env, userId);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM ask_feedback WHERE owner = ?").bind(owner),
@@ -2296,7 +2131,6 @@ async function exportData(env, uid) {
     note: "Everything CyberJudah keeps about you, including an optional personal-study cloud backup. Reader highlights, notes, bookmarks and reading history stay on your device and in Telegram's storage, unless account sync is on (then highlights, notes, bookmarks and studies are also kept in Google Firebase and listed under accountSync).",
     personalStudyBackup: await readStudyBackup(env, uid),
     savedChats: chats,
-    askRequests: await exportAskRequests(env, uid),
     readingReminder: rec ? publicView(rec) : null,
     dailyVerse: sub ? { hour: sub.hour, tzOffsetMinutes: sub.tz, ...sub.zone ? { timeZone: sub.zone } : {}, ...lastSent ? { lastSentLocalDate: lastSent } : {} } : null,
     ask: await billingRecord(env, uid),
@@ -2308,7 +2142,6 @@ async function exportData(env, uid) {
 }
 async function deleteData(env, uid) {
   const me = await pid(env, uid);
-  await deleteAskRequests(env, uid);
   await deleteFeedback(env, uid);
   await deleteStudyBackup(env, uid);
   const savedChats = await deleteAllChats(env, uid);
@@ -2318,14 +2151,14 @@ async function deleteData(env, uid) {
   await deleteSub(env, subKey);
   const reqs = await noteRequestsOf(env, uid);
   for (const { video, r, meta: meta2 } of reqs) {
-    const rest = await withoutReader(env, r, uid);
-    if (!rest) {
+    const users = r.users.filter((u) => u !== me && u !== uid);
+    const count = Math.max(0, r.count - 1);
+    if (!count) {
       await env.SUBS.delete(`notereq:${video}`);
       continue;
     }
-    await env.SUBS.put(`notereq:${video}`, JSON.stringify(rest), { metadata: { ...meta2, count: rest.count } });
+    await env.SUBS.put(`notereq:${video}`, JSON.stringify({ ...r, users, count }), { metadata: { ...meta2, count } });
   }
-  await forgetReady(env, uid);
   const billing = await deleteBilling(env, uid);
   const topupReminder = await forgetTopupReminder(env, uid);
   await env.DB.batch([
@@ -2351,15 +2184,35 @@ async function useDeletionToken(env, token, uid) {
   await env.SUBS.delete(key2);
   return t?.uid === uid;
 }
+
+// src/requests.ts
+var asPids = async (env, users) => Promise.all(users.map((u) => typeof u === "number" ? pid(env, u) : u));
+async function askedBy(env, r, userId) {
+  if (!r) return false;
+  const me = await pid(env, userId);
+  return r.users.some((u) => u === me || u === userId);
+}
+var VIDEO = /^[A-Za-z0-9_-]{11}$/;
+var key = (video) => `notereq:${video}`;
+var MILESTONES = /* @__PURE__ */ new Set([1, 5, 10, 25, 50, 100]);
+var validVideo = (video) => VIDEO.test(video);
+async function requestNotes(env, video, userId, title, now = /* @__PURE__ */ new Date(), notify) {
+  if (!validVideo(video)) throw new Error("bad-video");
+  const at = now.toISOString();
+  const cur = await env.SUBS.get(key(video), "json");
+  if (await askedBy(env, cur, userId)) return { count: cur.count, mine: true, added: false };
+  const me = await pid(env, userId);
+  const next = cur ? { ...cur, title: cur.title || title, count: cur.count + 1, users: [...await asPids(env, cur.users), me].slice(-5e3), last: at } : { video, title: title.slice(0, 200), count: 1, users: [me], first: at, last: at };
+  await env.SUBS.put(key(video), JSON.stringify(next), { metadata: { title: next.title, count: next.count, last: next.last } });
+  if (notify && MILESTONES.has(next.count)) await notify(next);
+  return { count: next.count, mine: true, added: true };
+}
 export {
   adjust,
-  claimAskRequest,
   deleteData,
   deletionToken,
   exportData,
-  requestIdentity,
   requestNotes,
-  saveAskRequest,
   saveExchange,
   saveReminder,
   setTopupReminder,
