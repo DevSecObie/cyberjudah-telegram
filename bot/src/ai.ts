@@ -18,7 +18,7 @@ import { backupOnce, backupPieces, mayUseBackup } from "./backup-answer";
 import { answerAppStudy, type AppStudyEvent } from "./app-study-answer";
 import { APP_STUDY_RELEASE } from "./app-study-release";
 import { answerVersions, corpusRelease } from "./ask-versions";
-import { alertClaudeFunds, claudeRefusedUnbilled, claudeUnavailable, hasClaude, unifiedBilling, viaGateway } from "./providers";
+import { alertClaudeFunds, claudeOutOfFunds, claudeRefusedUnbilled, claudeUnavailable, hasClaude, unifiedBilling, viaGateway } from "./providers";
 import { countryOf, MODELS, modelOf, type AskModel } from "../../shared/ask-models.mjs";
 import { allowlistedModels, checkModelAllowlist, modelAllowlistMode, MODEL_NOT_ALLOWED } from "../../shared/ask-allowlist.mjs";
 import { pid } from "./privacy.mjs";
@@ -785,6 +785,19 @@ const CLAUDE_DEFAULT = "claude-sonnet-5-5";
  */
 export const defaultModelId = (env: Env, userId: number) => (isAdmin(env, userId) ? env.CLAUDE_MODEL_ADMIN || "claude-opus-5-5" : env.CLAUDE_MODEL || CLAUDE_DEFAULT);
 
+/**
+ * The Claude model that answers when the one Auto chose cannot (its own rate limit, access or an
+ * outage): the account's own default Claude model, only when it is another Claude model, admitted
+ * by the allowlist, and costs no more per token than the one it stands in for, so the research
+ * budget already held for the answer still covers it. Null when there is none.
+ */
+export function autoFallback(env: Env, userId: number, chosen: AskModel): AskModel | null {
+  const fallback = modelOf(defaultModelId(env, userId));
+  if (fallback.id === chosen.id || fallback.format !== "anthropic" || chosen.format !== "anthropic" || !hasClaude(env)) return null;
+  if (fallback.input > chosen.input || fallback.output > chosen.output) return null;
+  return checkModelAllowlist(env, fallback.id) ? fallback : null;
+}
+
 /** Legacy/provider-outage answers use a separately budgeted Workers AI backup. */
 async function answerOnce(env: Env, messages: Msg[], admin = false, sources: Passage[] = [], signal?: AbortSignal, wrote: { model?: string } = {}): Promise<string> {
   return backupOnce(env, messages, admin, sources, signal, wrote);
@@ -992,7 +1005,21 @@ export async function askStream(env: Env, q: string, userId: number, ctx: Exec |
             const evidence: string[] = [];
             // Every delta is guarded as it streams (answer-final.ts): no image or tag before it's checked.
             const guard = guardedStream<unknown>(send, () => [...evidence, ...passageEvidence(first)]);
-            try { ran = await runAgent(env, question, history, first, (t, k, readingSignal) => retrieve(env, t, k, spend, readingSignal ?? signal), (e: AgentEvent) => { if ("status" in e && /^(Searching|Reading|Looking)/.test(e.status)) steps.push(e.status); guard.emit(e); }, ctx, userId, model, spend, opts.resources, meter?.maxRounds, true, { signal, deadlineAt: startedAt + MAX_RESEARCH_MS, evidence }); }
+            let writer: AskModel = model;
+            const research = (m: AskModel) => runAgent(env, question, history, first, (t, k, readingSignal) => retrieve(env, t, k, spend, readingSignal ?? signal), (e: AgentEvent) => { if ("status" in e && /^(Searching|Reading|Looking)/.test(e.status)) steps.push(e.status); guard.emit(e); }, ctx, userId, m, spend, opts.resources, meter?.maxRounds, true, { signal, deadlineAt: startedAt + MAX_RESEARCH_MS, evidence });
+            try { try { ran = await research(model); }
+            catch (e) {
+              // Auto chose this Claude model, and it cannot answer now (its own rate limit, access or
+              // outage): the account's own Claude model answers instead, once, from the same research
+              // budget (never a dearer one), with the same provider the reader already agreed to.
+              const retry = !signal.aborted && claudeUnavailable(e) && !claudeOutOfFunds(e) && modelId === "auto" ? autoFallback(env, userId, model) : null;
+              if (!retry) throw e;
+              console.error(JSON.stringify({ event: "ask_auto_model_unavailable", model: model.id, status: (e as { status?: number }).status ?? 0, retry: retry.id }));
+              guard.emit({ reset: true }); steps.length = 0; evidence.length = 0;
+              writer = retry;
+              ran = await research(retry);
+            }
+            }
             catch (e) {
               // Claude cannot answer now (overloaded, rate limited, down, or its key refused): the
               // backup model answers from the passages already found, and the reader is not charged.
@@ -1022,7 +1049,7 @@ export async function askStream(env: Env, q: string, userId: number, ctx: Exec |
               // The agent's model is named on its finished line, so an Auto answer can show it (the Mini App's
               // label; kept as is, also when the agent's text became a fixed text: the not-in-the-classes
               // sentence or the deadline's excerpts). versions.model names the writer: "none" for that sentence.
-              await complete({ answer, followups, sources, ...citationMetadata(answer, passages), actions, ...(cut ? { cut: true } : {}) }, cut ? "partial" : grounded === false ? "empty" : "ok", steps, actions, study, grounded === false || fixed ? "none" : undefined);
+              await complete({ answer, followups, sources, ...citationMetadata(answer, passages), actions, ...(cut ? { cut: true } : {}), ...(writer !== model ? { model: writer.id } : {}) }, cut ? "partial" : grounded === false ? "empty" : "ok", steps, actions, study, grounded === false || fixed ? "none" : undefined);
               return;
             }
           }
