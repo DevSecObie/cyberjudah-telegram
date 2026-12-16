@@ -60,6 +60,9 @@ export async function autoModel(env: Env, q: string, turns: number, uid: number,
     return fast.find((m) => m.id === byDefault.id && m.tools) ?? fast.find((m) => m.tools) ?? fast[0] ?? freeChoices[0] ?? byDefault;
   }
   const research = models.filter((m) => m.tools).sort(capability);
+  // An unlimited account (the admins) answers with its own configured model (CLAUDE_MODEL_ADMIN),
+  // never the dearest research model on the list.
+  if (unlimited && byDefault.tools && research.some((m) => m.id === byDefault.id)) return byDefault;
   if (unlimited || env.ASK_BILLING !== "on") return research[0] ?? byDefault;
   const owner = await ownerOfUser(env, uid);
   // Match account preparation (migration, expiry and stale holds) before reading spendable funds.
