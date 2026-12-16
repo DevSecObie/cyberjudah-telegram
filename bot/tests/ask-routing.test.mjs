@@ -12,9 +12,11 @@ await build({
   bundle: true, format: 'esm', platform: 'node', packages: 'external', outfile: out, logLevel: 'error',
   plugins: [{ name: 'answer-fixture', setup(b) {
     b.onResolve({ filter: /^\.\/agent$/ }, () => ({ path: 'agent', namespace: 'fixture' }));
-    b.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ loader: 'js', contents: `
+    b.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({ loader: 'js', resolveDir: new URL('..', import.meta.url).pathname, contents: `
+      import Anthropic from '@anthropic-ai/sdk';
       export async function runAgent(env, question, history, first, retrieve, emit, ctx, uid, model, spend, resources) {
         env.calls.push({model:model.id, resources});
+        if (env.unavailable?.[model.id]) throw Anthropic.APIError.generate(env.unavailable[model.id], {type:'error',error:{type:'rate_limit_error',message:'fixture limit'}}, 'fixture limit', new Headers());
         spend.modelUsd += 0.001;
         if (env.failAnswer) throw new Error('fixture failed');
         emit({delta:'Existing library words [1].'});
@@ -361,3 +363,27 @@ for (const stream of [false, true]) {
     else assert.equal('model' in done, false);
   });
 }
+
+test('when the Claude model Auto chose cannot answer, the account default Claude model answers once, and names itself', async t => {
+  const { env } = setup(t, { CLAUDE_MODEL_ADMIN: 'claude-opus-5-5', unavailable: { [BEST.id]: 429 } });
+  const response = await request(env, { q: 'Explain the historical evidence', model: 'auto', stream: true, request: 'auto-fallback', consent: ['Anthropic'] }, 100000002);
+  assert.equal(response.status, 200, response.status === 200 ? '' : await response.clone().text());
+  const lines = await events(response);
+  assert.deepEqual(env.calls.map(c => c.model), [BEST.id, 'anthropic/claude-opus-5.5']);
+  const done = lines.find(e => e.done);
+  assert.ok(done, 'an answer, not busy: ' + JSON.stringify(lines.filter(e => e.error)));
+  assert.equal(done.model, 'anthropic/claude-opus-5.5');
+  assert.equal(done.versions.model, 'anthropic/claude-opus-5.5');
+});
+
+test('an explicit model choice is never swapped, and an out-of-funds Claude is not retried', async t => {
+  const { env } = setup(t, { CLAUDE_MODEL_ADMIN: 'claude-opus-5-5', unavailable: { [BEST.id]: 429 } });
+  const r1 = await request(env, { q: 'Explain the historical evidence', model: BEST.id, stream: true, request: 'pick-fable', consent: ['Anthropic'] }, 100000002);
+  const l1 = await events(r1);
+  assert.deepEqual(env.calls.map(c => c.model), [BEST.id]);
+  assert.ok(l1.some(e => e.error === 'busy'));
+  env.calls.length = 0; env.unavailable = { [BEST.id]: 402 };
+  const r2 = await request(env, { q: 'Explain the historical evidence', model: 'auto', stream: true, request: 'auto-nofunds', consent: ['Anthropic'] }, 100000002);
+  await events(r2);
+  assert.deepEqual(env.calls.map(c => c.model), [BEST.id]);
+});
