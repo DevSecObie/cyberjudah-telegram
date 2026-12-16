@@ -293,7 +293,7 @@ jobs:
         env:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          EXPECTED_SEARCH_MODEL: "@cf/meta/llama-3.1-8b-instruct-fp8"
+          EXPECTED_SEARCH_MODEL: "@cf/google/gemma-4-26b-a4b-it"
           VERIFY_ACCOUNT_SYNC: ${{ env.ACCOUNT_SYNC }}
         run: node scripts/verify-release.mjs
       # A deploy that went live but then failed a later step (secrets, setup, either check

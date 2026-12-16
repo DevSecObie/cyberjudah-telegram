@@ -253,7 +253,7 @@ jobs:
         env:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
           BOT_TOKEN: ${{ secrets.STAGING_BOT_TOKEN }}
-          EXPECTED_SEARCH_MODEL: "@cf/meta/llama-3.1-8b-instruct-fp8"
+          EXPECTED_SEARCH_MODEL: "@cf/google/gemma-4-26b-a4b-it"
           VERIFY_ACCOUNT_SYNC: "true"
           BIBLE_STRONG_WEB: "1"
           # Staging's small free answer budget is shared by every run; a spent day is reported, not failed.
@@ -293,7 +293,7 @@ jobs:
         env:
           WORKER_URL: ${{ steps.address.outputs.url }}
           BOT_TOKEN: ${{ secrets.STAGING_BOT_TOKEN }}
-          EXPECTED_SEARCH_MODEL: "@cf/meta/llama-3.1-8b-instruct-fp8"
+          EXPECTED_SEARCH_MODEL: "@cf/google/gemma-4-26b-a4b-it"
           VERIFY_ACCOUNT_SYNC: "true"
           BIBLE_STRONG_WEB: "1"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
