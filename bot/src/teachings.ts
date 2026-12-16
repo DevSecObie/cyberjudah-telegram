@@ -41,7 +41,38 @@ export async function searchTeachings(env: Env, q: string, feed: string, page: n
   }
 }
 
-export type TaughtRow = { first: number; last: number | null; video: string; start: number; timing: string; title: string; feed: string; date: string; note: string; heard: string };
+/** A class's own words found by keyword for Ask: the passage text (at most `chars`, centred on
+ *  the first match) and the second its first matching caption was said. */
+export type SpokenHit = { title: string; feed: string; date: string; video: string; t: number; note: string; text: string };
+const FEED_KIND: Record<string, string> = { classes: "class", captains: "captains", history: "history" };
+export async function spokenPassages(env: Env, keywords: string, limit = 20, chars = 1400): Promise<SpokenHit[]> {
+  const parsed = parseQuery(keywords.slice(0, 200));
+  if (!parsed.terms.length && !parsed.phrases.length) return [];
+  const sql = `SELECT title, highlight(teaching_passages,1,char(57344),char(57345)) AS marked, feed, date, video, start, note, cues FROM teaching_passages WHERE teaching_passages MATCH ?1 ORDER BY bm25(teaching_passages,4,1), rowid LIMIT ?2`;
+  // Every word first; when that finds too little, any of them (bm25 still puts rows with more of
+  // the words first).
+  const passes = [ftsExpr(parsed, "AND")];
+  if (parsed.terms.length + parsed.phrases.length > 1) passes.push(ftsExpr(parsed, "OR"));
+  const seen = new Set<string>(), out: SpokenHit[] = [];
+  for (const expr of passes) {
+    const rows = (await env.TEACH.prepare(sql).bind(expr, limit).all<{ title: string; marked: string; feed: string; date: string | null; video: string; start: number; note: string | null; cues: string | null }>()).results;
+    for (const r of rows) {
+      const key = `${r.video}|${r.start}`;
+      if (seen.has(key) || out.length >= limit) continue;
+      seen.add(key);
+      const plain = r.marked.replace(/[]/g, "");
+      const first = r.marked.indexOf("");
+      const from = plain.length <= chars || first < 0 ? 0 : Math.max(0, Math.min(first - Math.floor(chars / 3), plain.length - chars));
+      const text = plain.slice(from, from + chars).replace(/^\S*\s/, from > 0 ? "" : "$&").trim();
+      out.push({ title: r.title, feed: FEED_KIND[r.feed] ?? r.feed, date: r.date ?? "", video: r.video, t: passageExcerpt(r.marked, r.cues, r.start).start, note: noteUrl(r.note), text });
+    }
+    if (out.length >= Math.min(limit, 8)) break;
+  }
+  const corrections = await classCorrections(env).catch(() => null);
+  return corrections ? out.map((row) => applyClassCorrection(row, corrections)) : out;
+}
+
+export type TaughtRow ={ first: number; last: number | null; video: string; start: number; timing: string; title: string; feed: string; date: string; note: string; heard: string };
 const taughtSql = `WITH hits AS (
   SELECT * FROM teaching_refs WHERE slug = ?1 AND chapter = ?2
     AND (?3 = '[]' OR EXISTS (SELECT 1 FROM json_each(?3) AS v WHERE v.value BETWEEN first AND coalesce(last, first)))
@@ -124,7 +155,22 @@ export async function transcriptAround(env: Env, video: string, t: number, ctx?:
   return applyClassCorrection({ ok: true as const, video, kind, title: note?.title || file.cleanTitle || file.title || video, url: note?.url ?? "", date: file.date ?? note?.date ?? "", duration: file.duration ?? null, t, chunks }, await classCorrections(env));
 }
 
-type IndexedNote = { kind?: string; url?: string; title?: string; date?: string | null; videoId?: string | null; teacher?: string | null };
+/**
+ * A class moment with the words around it: what was said from a few seconds before the moment to
+ * about a minute and a half after, so a quote is read in context rather than cut mid-thought. The
+ * moment itself does not move. The passage as it was when the transcript can't be read in time.
+ */
+export async function inContext<T extends { video?: string; t?: number; text: string }>(env: Env, passage: T, ctx?: Exec, before = 10, after = 100, chars = 2400): Promise<T> {
+  if (!passage.video || passage.t == null) return passage;
+  const got = await loadTranscript(env, passage.video, ctx).catch(() => null);
+  if (!got || "error" in got) return passage;
+  const at = passage.t;
+  const words = (got.file.segments ?? []).filter(([t, s]) => typeof t === "number" && typeof s === "string" && t >= at - before && t <= at + after).map(([, s]) => s.replace(/\s+/g, " ").trim()).filter(Boolean).join(" ");
+  // Only ever more of the same moment: a window shorter than what was found is not used.
+  return words.length > passage.text.length ? { ...passage, text: words.length > chars ? `${words.slice(0, chars).replace(/\s+\S*$/, "")} …` : words } : passage;
+}
+
+type IndexedNote ={ kind?: string; url?: string; title?: string; date?: string | null; videoId?: string | null; teacher?: string | null };
 let notesByVideo: { origin: string; at: number; map: Map<string, IndexedNote> } | null = null;
 /** The published notes (api/notes/index.json) by their recording, refreshed hourly. */
 async function notesIndex(env: Env, ctx?: Exec): Promise<Map<string, IndexedNote> | null> {

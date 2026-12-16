@@ -8,7 +8,7 @@ import { approvedFor, approvedSources } from "./approved-answers";
 import { cacheKey, cachedAnswer, keepAnswer, linkTrace } from "./answer-cache";
 import { runSearch } from "./search";
 import type { Env, Exec } from "./env";
-import { ANSWER_MODEL, answerCandidates, buildPrompt, referencesIn, retrievalText, routeOf, dedupeMatches, notInTheClasses, EMBED_MODEL, RERANK_MODEL, splitFollowups, VOICE_MODEL, VOICES, type Passage, type Turn } from "./ai.mjs";
+import { ANSWER_MODEL, answerCandidates, buildPrompt, referencesIn, retrievalText, routeOf, dedupeMatches, keywordsOf, fuseByRank, capPerRecording, notInTheClasses, EMBED_MODEL, RERANK_MODEL, splitFollowups, VOICE_MODEL, VOICES, type Passage, type Turn } from "./ai.mjs";
 import { runAgent, type AgentEvent } from "./agent";
 import { studyFields, type StudyFields } from "./study-plan";
 import { MAX_RESEARCH_ROUNDS, MAX_RESEARCH_MS, adminBudgetPool, researchRounds, researchSignal, timeLeft } from "./research-policy.mjs";
@@ -37,6 +37,7 @@ import { autoModel, type AnswerDepth } from "./ask-routing";
 import { ASK_REQUEST_ID, claimAskRequest, findAskRequest, legacyAskRequest, publicAskRequest, releaseAskRequest, requestIdentity, saveAskRequest, startAskRequest, type AskRequest, type RequestResult } from "./ask-requests";
 import { approvedSources as approvedOutsideHosts } from "./source-policy";
 import { recordedMoment, retrievedSourceUrl } from "./retrieved-source-url";
+import { inContext, spokenPassages } from "./teachings";
 import { issueAnswerReceipt } from "./feedback";
 export { freeSpendToday, freePaused } from "./free-budget";
 
@@ -63,35 +64,61 @@ const passageOf = (m: { metadata?: Record<string, unknown>; score: number }, hos
   return { kind: String(md.kind ?? ""), title: String(md.title ?? ""), url, sub: String(md.sub ?? ""), video: md.video ? String(md.video) : undefined, t: recordedMoment(md.t), date: md.date ? String(md.date) : undefined, text: String(md.text ?? ""), score: m.score };
 };
 
+/** How many passages each search hands to fusion, and how many of the fused the reranker reads. */
+const VECTOR_POOL = 50, SPOKEN_POOL = 20, RERANK_POOL = 40;
+
 /**
- * The passages for a question: the twenty closest in meaning from the index and the best
- * keyword matches from the library search, together, reranked by whether they answer it.
+ * The passages for a question, from three searches run together: the closest in meaning from the
+ * index, the library's keyword search (notes, verses, law, precepts, cases, books), and a keyword
+ * search of the classes' own words (teaching_passages, opened at the second the words were said).
+ * The question's key words, not the whole sentence, go to the keyword searches. The three lists
+ * are merged by rank (reciprocal rank fusion), a reranker reads the best of them against the
+ * question, and no recording fills more than two places.
  */
 export async function retrieve(env: Env, text: string, topK = 12, spend?: Spend, signal?: AbortSignal): Promise<(Passage & { score: number })[]> {
-  const [vectorRes, keywordRes, hosts] = await Promise.all([
-    // Search by meaning falls back to the keyword search alone if Workers AI or Vectorize fails,
+  const keywords = keywordsOf(text) || text;
+  const [vectorRes, keywordRes, spokenRes, hosts] = await Promise.all([
+    // Search by meaning falls back to the keyword searches alone if Workers AI or Vectorize fails,
     // so a question is still answered (and Claude can still research) rather than failing whole.
-    embed(env, [text], signal).then(([vector]) => (vector ? env.VEC.query(vector, { topK: 20, returnMetadata: "all" }) : { matches: [] as VectorizeMatches["matches"] }))
+    embed(env, [text], signal).then(([vector]) => (vector ? env.VEC.query(vector, { topK: VECTOR_POOL, returnMetadata: "all" }) : { matches: [] as VectorizeMatches["matches"] }))
       .catch((e: Error) => { console.error(JSON.stringify({ event: "retrieve_vector_failed", message: e.message?.slice(0, 120) })); return { matches: [] as VectorizeMatches["matches"] }; }),
-    runSearch(env.DB, text, undefined, 3, true).catch(() => null),
+    runSearch(env.DB, keywords, undefined, 3, true).catch(() => null),
+    spokenPassages(env, keywords, SPOKEN_POOL).catch((e: Error) => { console.error(JSON.stringify({ event: "retrieve_spoken_failed", message: e.message?.slice(0, 120) })); return []; }),
     approvedOutsideHosts(env).catch(() => []),
   ]);
   // A passage must say something: scraps of captions ("do", "yeah so") sit close to every question.
-  const said = vectorRes.matches.filter((m) => String((m.metadata as Record<string, unknown> | undefined)?.text ?? "").split(/\s+/).length >= 20);
+  const says = (t: string) => t.split(/\s+/).length >= 20;
+  const said = vectorRes.matches.filter((m) => says(String((m.metadata as Record<string, unknown> | undefined)?.text ?? "")));
   // Omit unlinkable evidence before assigning any citation IDs, never after registration.
   const close = dedupeMatches(said).flatMap(m => { const passage = passageOf(m, hosts); return passage ? [recordRetrieval(passage, "vector", m.score)] : []; });
-  const keyed: (Passage & { score: number })[] = keywordRes?.ok ? keywordRes.hits.filter((h) => h.text && h.text.split(/\s+/).length >= 20).flatMap((h) => {
+  const keyed: (Passage & { score: number })[] = keywordRes?.ok ? keywordRes.hits.filter((h) => h.text && says(h.text)).flatMap((h) => {
     const url = retrievedSourceUrl(h, hosts);
     return url ? [recordRetrieval({ kind: h.kind, title: h.title, url, sub: h.sub, text: h.text!.slice(0, 1400), score: 0.5 }, "keyword")] : [];
   }) : [];
-  // The same section found both ways is read once; another section under the same heading is not
-  // the same passage (a note has many "Scriptures Opened" sections).
-  const same = (p: Passage) => `${p.kind}|${p.url}|${p.sub ?? ""}|${p.text.replace(/\s+/g, " ").trim().slice(0, 200)}`;
-  const seen = new Set(close.map(same));
-  const all = [...close, ...keyed.filter((p) => !seen.has(same(p)))];
+  const spoken: (Passage & { score: number })[] = spokenRes.filter((h) => says(h.text)).flatMap((h) => {
+    const url = retrievedSourceUrl({ url: h.note, video: h.video, t: h.t }, hosts);
+    return url ? [recordRetrieval({ kind: "spoken", title: h.title, url, sub: h.feed, video: h.video, t: recordedMoment(h.t), date: h.date || undefined, text: h.text, score: 0.5 }, "keyword")] : [];
+  });
+  // The same passage found two ways is one item: a recording's moment by the minute and a half it
+  // falls in (as dedupeMatches keys it), another section by its kind, page, heading and opening.
+  const same = (p: Passage) => p.video && p.t != null ? `${p.video}:${Math.round(p.t / 90)}` : `${p.kind}|${p.url}|${p.sub ?? ""}|${p.text.replace(/\s+/g, " ").trim().slice(0, 200)}`;
+  const all = fuseByRank([close, spoken, keyed], same).slice(0, RERANK_POOL).map(({ fused: _fused, ...p }) => p as Passage & { score: number });
   // What this search cost: the question embedded, one vector query, and what the reranker read.
   spend?.search({ query: text, contexts: all.length > 1 ? all.map((p) => `${p.title}\n${p.text}`.slice(0, 2000)) : [] });
-  return withTeachers(env, await rerank(env, text, all, topK, signal));
+  const picked = capPerRecording(await rerank(env, text, all, all.length, signal)).slice(0, topK);
+  return withTeachers(env, await withMoments(env, picked));
+}
+
+/** How long the words around the chosen class moments may take to read before the passages go as found. */
+const CONTEXT_MS = 1500;
+/** Each class moment with the words said around it (teachings.ts inContext), read together under one time limit. */
+async function withMoments<T extends Passage>(env: Env, passages: T[]): Promise<T[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), CONTEXT_MS); });
+  try {
+    const read = await Promise.race([Promise.all(passages.map((p) => (p.kind === "spoken" ? inContext(env, p).catch(() => p) : p))), late]);
+    return read ?? passages;
+  } finally { clearTimeout(timer); }
 }
 
 /**
@@ -107,7 +134,9 @@ async function rerank<T extends Passage>(env: Env, question: string, passages: T
     const res = await (env.AI as unknown as { run(model: string, input: unknown, options?: unknown): Promise<unknown> }).run(RERANK_MODEL, input, { ...viaGateway(env), ...(signal ? { signal } : {}) }) as { response?: { id?: number; score?: number }[] };
     const order = (res.response ?? []).filter((r) => typeof r.id === "number" && passages[r.id!]).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     if (!order.length) return passages.slice(0, topK);
-    return order.slice(0, topK).map((r) => passages[r.id!]);
+    // The reranker's own score becomes the passage's score, so what is picked for the answer
+    // (answerCandidates) starts from the reranker's order, not from a cosine the keyword hits lack.
+    return order.slice(0, topK).map((r) => (Number.isFinite(r.score) ? { ...passages[r.id!], score: r.score! } : passages[r.id!]));
   } catch { return passages.slice(0, topK); }
 }
 

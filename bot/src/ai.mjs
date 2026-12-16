@@ -102,6 +102,46 @@ export function splitFollowups(text) {
   return { answer: text.slice(0, m.index).trim(), followups };
 }
 
+/** How a question's words are searched by keyword: question and filler words dropped, so a long
+ *  question still matches ("what did the classes teach about the curse" searches "curse"). */
+const ASKING = new Set("a an the and or of in on at to for by with from is are was were be been being am it its this that these those there here i me my we us our you your he him his she her they them their what which who whom whose why how when where does do did doing done can could would should shall will may might must say says said tell explain teach teaches taught teaching mean means meaning please about according regarding concerning anything something thing things really just also even still then than so if as but not no yes like any some much many more most very bible scripture scriptures class classes classroom library verse verses chapter talk talked talking speak spoke spoken".split(" "));
+export function keywordsOf(question) {
+  const words = String(question ?? "").replace(/[“”"]/g, " ").split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean);
+  // Numbers stay (a verse reference's chapter and verse); a word is kept in its own case.
+  return words.filter((w) => /\d/.test(w) || !ASKING.has(w.toLowerCase())).join(" ");
+}
+
+/**
+ * Reciprocal rank fusion (Cormack, Clarke and Büttcher, 2009): one list from several searches,
+ * each item scored by the sum of 1/(k + its rank) in every list it is in. Ranks, not scores, so a
+ * cosine similarity and a keyword rank never have to be compared. The first copy of an item is
+ * the one kept; `fused` is its fusion score.
+ */
+export function fuseByRank(lists, keyOf, k = 60) {
+  const fused = new Map();
+  for (const list of lists) {
+    list.forEach((item, rank) => {
+      const key = keyOf(item);
+      const prior = fused.get(key);
+      const add = 1 / (k + rank + 1);
+      if (prior) prior.fused += add;
+      else fused.set(key, { item, fused: add, first: fused.size });
+    });
+  }
+  return [...fused.values()].sort((a, b) => b.fused - a.fused || a.first - b.first).map(({ item, fused }) => ({ ...item, fused }));
+}
+
+/** At most `max` moments of one recording, in order: one long class must not fill every slot. */
+export function capPerRecording(passages, max = 2) {
+  const seen = new Map();
+  return passages.filter((p) => {
+    if (!p.video) return true;
+    const n = (seen.get(p.video) ?? 0) + 1;
+    seen.set(p.video, n);
+    return n <= max;
+  });
+}
+
 const WORD = /[a-z0-9']+/g;
 const STOP = new Set(["about", "after", "again", "also", "because", "before", "being", "does", "from", "have", "into", "keep", "that", "their", "them", "then", "there", "these", "they", "this", "what", "when", "where", "which", "with", "would", "your"]);
 

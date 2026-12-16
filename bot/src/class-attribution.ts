@@ -30,9 +30,20 @@ async function indexFor(env: Env): Promise<Index | null> {
   if (!env.DATA_ORIGIN) return null;
   const cached = indexes.get(env.DATA_ORIGIN);
   if (cached && Date.now() - cached.at < 3_600_000) return cached;
-  const rows = await dataJson<NoteRow[]>(env, "/api/notes/index.json").catch(() => null);
+  const [rows, catalog] = await Promise.all([
+    dataJson<NoteRow[]>(env, "/api/notes/index.json").catch(() => null),
+    // Every class, notes written or not (the site's class catalog: the teacher and date the class
+    // list shows). A class with notes keeps what its notes record.
+    dataJson<{ video?: string; teacher?: string; date?: string }[]>(env, "/api/classes/metadata.json").catch(() => null),
+  ]);
   if (!Array.isArray(rows)) return cached ?? null;
-  const index = { at: Date.now(), byVideo: collect(rows, row => row.videoId || undefined), byUrl: collect(rows, row => row.url) };
+  const byVideo = collect(rows, row => row.videoId || undefined);
+  if (Array.isArray(catalog)) {
+    for (const [video, recordedClass] of collect(catalog.map((c) => ({ videoId: c.video, teacher: c.teacher, date: c.date })), row => row.videoId || undefined)) {
+      if (!byVideo.has(video) && (recordedClass.teacher || recordedClass.date)) byVideo.set(video, recordedClass);
+    }
+  }
+  const index = { at: Date.now(), byVideo, byUrl: collect(rows, row => row.url) };
   indexes.set(env.DATA_ORIGIN, index);
   return index;
 }

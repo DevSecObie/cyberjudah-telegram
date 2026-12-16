@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { answerCandidates, buildPrompt, chunkRecord, citations, dedupeMatches, docRecord, hash, SYSTEM, withStudyContext, retrievalText } from "../src/ai.mjs";
+import { answerCandidates, buildPrompt, capPerRecording, chunkRecord, citations, dedupeMatches, docRecord, fuseByRank, hash, keywordsOf, SYSTEM, withStudyContext, retrievalText } from "../src/ai.mjs";
 
 test('long follow-ups retain the study topic and corrections as untrusted conversation hints, not evidence', () => {
   const history = [{ role: 'user', content: 'Say more.' }, { role: 'assistant', content: 'Previous answer [1].' }];
@@ -177,4 +177,30 @@ test("questions are routed by how much thinking they need", async () => {
   assert.equal(routeOf("Who was Melchizedek? And why is Christ compared to him?"), "deep");
   assert.equal(routeOf("Explain Isaiah 28:9-13"), "deep");
   assert.equal(routeOf("the curses"), "deep");
+});
+
+test("keyword searches get a question's key words, with verse numbers and names kept", () => {
+  assert.equal(keywordsOf("What did the classes teach about the curse in Deuteronomy 28:68?"), "curse Deuteronomy 28:68");
+  assert.equal(keywordsOf("Who was Onias the high priest?"), "Onias high priest");
+  assert.equal(keywordsOf("“Where there is no vision”"), "vision");
+  assert.equal(keywordsOf("what is it?"), "");
+});
+
+test("fusion orders by rank in every list, so an item two searches agree on comes first", () => {
+  const vector = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const keyword = [{ id: "c" }, { id: "d" }];
+  const fused = fuseByRank([vector, keyword], (x) => x.id);
+  assert.deepEqual(fused.map((x) => x.id), ["c", "a", "b", "d"]);
+  assert.ok(Math.abs(fused[0].fused - (1 / 63 + 1 / 61)) < 1e-12);
+  // The first list's copy is kept, with whatever it carries.
+  const kept = fuseByRank([[{ id: "x", from: "vector" }], [{ id: "x", from: "keyword" }]], (x) => x.id);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].from, "vector");
+  const mark = Symbol.for("cyberjudah.retrieval-provenance");
+  assert.deepEqual(fuseByRank([[{ id: "y", [mark]: { mode: "vector" } }]], (x) => x.id)[0][mark], { mode: "vector" }, "retrieval provenance survives fusion");
+});
+
+test("no recording fills more than two places; passages without a recording are never capped", () => {
+  const list = [{ video: "v1", t: 1 }, { video: "v1", t: 2 }, { video: "v1", t: 3 }, { kind: "verse" }, { video: "v2", t: 1 }, { kind: "verse" }];
+  assert.deepEqual(capPerRecording(list), [{ video: "v1", t: 1 }, { video: "v1", t: 2 }, { kind: "verse" }, { video: "v2", t: 1 }, { kind: "verse" }]);
 });

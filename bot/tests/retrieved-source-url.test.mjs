@@ -115,3 +115,47 @@ test("the existing server-reviewed outside-host list controls retrieval URLs", a
   await env.SUBS.put("ask:sources", JSON.stringify({ revision: 2, hosts: [] }));
   assert.deepEqual(await retrieve(env, "Preview source test"), []);
 });
+
+function teachings(sql) {
+  sql.exec("CREATE VIRTUAL TABLE teaching_passages USING fts5(title, text, feed UNINDEXED, date UNINDEXED, video UNINDEXED, start UNINDEXED, note UNINDEXED, cues UNINDEXED)");
+  return sql.prepare("INSERT INTO teaching_passages(title,text,feed,date,video,start,note,cues) VALUES (?,?,?,?,?,?,?,?)");
+}
+
+test("the classes' own words are found by keyword and opened at the caption the words were said", async t => {
+  const { env, sql } = fixture(t, {});
+  env.TEACH = env.DB;
+  env.VEC.query = async () => ({ matches: [] });
+  const said = "Preview fixture words spoken in a recorded class about the hireling who fleeth because he careth not, long enough to count as a passage for retrieval.";
+  teachings(sql).run("Preview class (not a real class)", said, "classes", "2026-01-01", video, 100, null, JSON.stringify([[0, 100], [40, 112]]));
+  const found = await retrieve(env, "What is a hireling?");
+  assert.equal(found.length, 1);
+  assert.equal(found[0].kind, "spoken");
+  assert.equal(found[0].video, video);
+  assert.equal(found[0].t, 112);
+  assert.equal(found[0].url, `${watch}&t=112s`);
+  assert.equal(found[0].text, said);
+});
+
+test("a moment found by meaning and by keyword is one source, and one recording fills at most two places", async t => {
+  const { env, sql } = fixture(t, {});
+  env.TEACH = env.DB;
+  env.VEC.query = async () => ({ matches: [0, 200, 400, 600].map((at, i) => ({ id: `t:${video}:${at}`, score: 0.9 - i / 100, metadata: { kind: "spoken", title: "Preview class (not a real class)", text, video, t: at } })) });
+  teachings(sql).run("Preview class (not a real class)", text, "classes", "", video, 10, null, null);
+  const found = await retrieve(env, "Preview fixture retrieval");
+  assert.deepEqual(found.map((p) => p.t), [0, 200]);
+});
+
+test("a chosen class moment carries the words said around it; the moment itself does not move", async t => {
+  const { env, sql } = fixture(t, {});
+  env.TEACH = env.DB;
+  env.VEC.query = async () => ({ matches: [] });
+  teachings(sql).run("Preview class (not a real class)", text, "classes", "", video, 100, null, null);
+  const segments = [[80, "Before the window."], [95, "Opening words of the fixture."], [100, "Preview fixture retrieval words at the moment itself."], [150, "Words after the moment that finish the thought."], [260, "Too late for the window."]];
+  const saved = globalThis.caches;
+  globalThis.caches = { default: { async match(url) { return url.includes("blog/transcripts") ? new Response(JSON.stringify({ title: "Preview", segments: [...segments, ...Array.from({ length: 40 }, (_, i) => [101 + i, "more fixture words here"])] })) : undefined; }, async put() {} } };
+  t.after(() => { globalThis.caches = saved; });
+  const [found] = await retrieve(env, "Preview fixture retrieval");
+  assert.equal(found.t, 100);
+  assert.ok(found.text.startsWith("Opening words of the fixture. Preview fixture retrieval words"), found.text.slice(0, 80));
+  assert.ok(found.text.includes("finish the thought") && !found.text.includes("Before the window") && !found.text.includes("Too late"));
+});

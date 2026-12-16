@@ -1,0 +1,703 @@
+{
+ "about": "Known-item retrieval questions. Each question was written from one class's precept pass (data/precepts/classes in the content repository); gold is that class's video, also is every other class with a precept pass on the same verse. Scored by scripts/eval-retrieval.mjs.",
+ "questions": [
+  {
+   "id": "g00",
+   "q": "Why should an Israelite be happy when people slander him for the name of Christ?",
+   "gold": [
+    "7gYy1m-_ask"
+   ],
+   "also": [
+    "6Dl-MWSR9-Q",
+    "B17IISPLBqc",
+    "cnE0e9qU1hc",
+    "qEQ5q3ivn0k",
+    "xVwQNhmyxFw"
+   ],
+   "verse": "1 Peter 4:14",
+   "rank": "bishop"
+  },
+  {
+   "id": "g01",
+   "q": "What does it mean that God said he would rule over Israel with a mighty hand and fury and bring them out from the people?",
+   "gold": [
+    "JDW1q70sbhI"
+   ],
+   "also": [
+    "SxDuvLQEkHI"
+   ],
+   "verse": "Ezekiel 20:21",
+   "rank": "bishop"
+  },
+  {
+   "id": "g02",
+   "q": "What is the cost of being a minister of God according to Paul?",
+   "gold": [
+    "1qC2mwBgisM"
+   ],
+   "also": [
+    "GeMwnpTzAcY",
+    "aqfyQICjjUY"
+   ],
+   "verse": "2 Corinthians 6:4",
+   "rank": "bishop"
+  },
+  {
+   "id": "g03",
+   "q": "What are the three unclean spirits like frogs in Revelation 16?",
+   "gold": [
+    "e51lFpTuIds"
+   ],
+   "also": [
+    "14p8vV6KBfI",
+    "Dkl9wrJtETw",
+    "JLhHPemmiSk",
+    "O0fMDclbhrw",
+    "lLnOHLGpDgU",
+    "o6lTUvedO-s",
+    "udNwS8tEwrg"
+   ],
+   "verse": "Revelation 16:14",
+   "rank": "bishop"
+  },
+  {
+   "id": "g04",
+   "q": "Why do some sisters kick against the order God set for marriage?",
+   "gold": [
+    "QxWHRujbdpg"
+   ],
+   "also": [],
+   "verse": "Wisdom of Solomon 3:10",
+   "rank": "bishop"
+  },
+  {
+   "id": "g05",
+   "q": "What does Isaiah 2 mean when it says out of Zion shall go forth the law?",
+   "gold": [
+    "OhP4mngUy18"
+   ],
+   "also": [
+    "08GsJvxEFmg",
+    "14p8vV6KBfI",
+    "ITBO5EN0gdw",
+    "q5IK6YdmCh0",
+    "rf-sRA7CnHI"
+   ],
+   "verse": "Isaiah 2:3",
+   "rank": "bishop"
+  },
+  {
+   "id": "g06",
+   "q": "What did J. Edgar Hoover say about negro unity and how does it tie to scripture?",
+   "gold": [
+    "Oas2Tg98VMA"
+   ],
+   "also": [],
+   "verse": "Job 13:1",
+   "rank": "bishop"
+  },
+  {
+   "id": "g07",
+   "q": "What is the great earthquake and the tenth part of the city falling in Revelation 11?",
+   "gold": [
+    "Dvja0vhkJ6o"
+   ],
+   "also": [
+    "7m5JjhAo3lM"
+   ],
+   "verse": "Revelation 11:13",
+   "rank": "bishop"
+  },
+  {
+   "id": "g08",
+   "q": "What was wrong with Jabal and the sons of Cain who dwelt in tents and made instruments?",
+   "gold": [
+    "JLhHPemmiSk"
+   ],
+   "also": [
+    "fJ_pW-RImxU",
+    "pqBkafpvn9w"
+   ],
+   "verse": "Genesis 4:20",
+   "rank": "bishop"
+  },
+  {
+   "id": "g09",
+   "q": "Who is the Lord riding on a swift cloud into Egypt in Isaiah 19?",
+   "gold": [
+    "Et-03cHgfDU"
+   ],
+   "also": [
+    "075qOUs8Sbc",
+    "7wl9iOsaR_s",
+    "Iux2iP0ok6I",
+    "OArV9VzQQ3U",
+    "V9oc-I5QZjQ",
+    "e51lFpTuIds",
+    "ubIhf8KSWY4"
+   ],
+   "verse": "Isaiah 19:1",
+   "rank": "bishop"
+  },
+  {
+   "id": "g10",
+   "q": "What is a hireling and why does he flee from the sheep?",
+   "gold": [
+    "AEtwteuLiy4"
+   ],
+   "also": [
+    "U7sjvP8Tio4"
+   ],
+   "verse": "John 10:13",
+   "rank": "bishop"
+  },
+  {
+   "id": "g11",
+   "q": "Why must they keep Israel in sin, according to the Book of Judith?",
+   "gold": [
+    "4fML805MO8A"
+   ],
+   "also": [
+    "lTjnCZsWsng",
+    "rlhDrWiUMVs",
+    "tjzg3IL4JAA",
+    "zdkkMC_4xfg"
+   ],
+   "verse": "Judith 5:18",
+   "rank": "bishop"
+  },
+  {
+   "id": "g12",
+   "q": "Did Paul say Christ sent him to baptize people in water?",
+   "gold": [
+    "GCaki-TpXpc"
+   ],
+   "also": [
+    "mkiExG7y_UA"
+   ],
+   "verse": "1 Corinthians 1:17",
+   "rank": "bishop"
+  },
+  {
+   "id": "g13",
+   "q": "What does Job 20 mean when it says wickedness is sweet in his mouth?",
+   "gold": [
+    "QNTH14obhzs"
+   ],
+   "also": [
+    "AEtwteuLiy4",
+    "T9beROw7-Ws",
+    "jkjOxb1_w-k",
+    "o5Xl6CIPOgk",
+    "oDJQWLjahKg"
+   ],
+   "verse": "Job 20:12",
+   "rank": "bishop"
+  },
+  {
+   "id": "g14",
+   "q": "Why did God flood the earth in the days of Noah?",
+   "gold": [
+    "LmS2WNcC-Rk"
+   ],
+   "also": [
+    "JLhHPemmiSk",
+    "YRKZ18wNt8M",
+    "nwLjEGhd2oA",
+    "o6lTUvedO-s",
+    "pqBkafpvn9w"
+   ],
+   "verse": "Genesis 6:5",
+   "rank": "bishop"
+  },
+  {
+   "id": "g15",
+   "q": "Who was Onias the high priest and why was Jerusalem at peace in his time?",
+   "gold": [
+    "Qw2v07pohR4"
+   ],
+   "also": [
+    "qe6mEXTfkPc"
+   ],
+   "verse": "2 Maccabees 3:1",
+   "rank": "bishop"
+  },
+  {
+   "id": "g16",
+   "q": "Does the Most High rule in the kingdom of men today?",
+   "gold": [
+    "zEm9Tb1jLDg"
+   ],
+   "also": [
+    "FOvDDLjL8h0",
+    "GeMwnpTzAcY",
+    "tbNxY_tnFF4",
+    "uXeqc75txGk",
+    "udNwS8tEwrg"
+   ],
+   "verse": "Daniel 4:17",
+   "rank": "deacon"
+  },
+  {
+   "id": "g17",
+   "q": "Was there segregation in ancient Egypt between the Hebrews and the Egyptians?",
+   "gold": [
+    "VyDEbsxgcas"
+   ],
+   "also": [
+    "075qOUs8Sbc"
+   ],
+   "verse": "Genesis 43:32",
+   "rank": "deacon"
+  },
+  {
+   "id": "g18",
+   "q": "What does the curse \"thou shalt betroth a wife and another man shall lie with her\" mean for us?",
+   "gold": [
+    "tsdO9OrUI54"
+   ],
+   "also": [
+    "R6Rhu7njQ-g",
+    "UWI2pcKI1hA",
+    "XLxd9su1ZIk",
+    "a5Dzjsx02qA",
+    "mkiExG7y_UA",
+    "vJ3j9kchmtI"
+   ],
+   "verse": "Deuteronomy 28:30",
+   "rank": "deacon"
+  },
+  {
+   "id": "g19",
+   "q": "What does 2 Esdras 15 say about God no longer holding his tongue?",
+   "gold": [
+    "tbNxY_tnFF4"
+   ],
+   "also": [
+    "Bb3r5SDV3PI",
+    "gTc6TQLSDrI",
+    "x9xrlD12Rj4"
+   ],
+   "verse": "2 Esdras 15:7",
+   "rank": "deacon"
+  },
+  {
+   "id": "g20",
+   "q": "How does God reveal the things he prepared for them that love him?",
+   "gold": [
+    "SE81_Rxu5sM"
+   ],
+   "also": [
+    "AP1-gbdhOv8"
+   ],
+   "verse": "1 Corinthians 2:9",
+   "rank": "deacon"
+  },
+  {
+   "id": "g21",
+   "q": "What does Zephaniah prophesy about Gaza and Ashkelon?",
+   "gold": [
+    "wlLPYaSvKrw"
+   ],
+   "also": [
+    "-QJZ04vGiMw",
+    "E-kcKguJMSI",
+    "lLnOHLGpDgU",
+    "lM9ftpXIPo0"
+   ],
+   "verse": "Zephaniah 2:4",
+   "rank": "deacon"
+  },
+  {
+   "id": "g22",
+   "q": "When will God bring again the captivity of his people Israel?",
+   "gold": [
+    "0N1tUWScwMU"
+   ],
+   "also": [
+    "-QJZ04vGiMw",
+    "Qt5_HRcy08Y"
+   ],
+   "verse": "Amos 9:14",
+   "rank": "deacon"
+  },
+  {
+   "id": "g23",
+   "q": "What does it mean that our conversation is in heaven?",
+   "gold": [
+    "ubIhf8KSWY4"
+   ],
+   "also": [
+    "-K7aqromATQ"
+   ],
+   "verse": "Philippians 3:20",
+   "rank": "deacon"
+  },
+  {
+   "id": "g24",
+   "q": "Are food stamps and Section 8 the vain help spoken of in Lamentations?",
+   "gold": [
+    "c_HNtfv12mo"
+   ],
+   "also": [
+    "37NBSWy3MVk",
+    "3bV6Af2KDCQ",
+    "Qd8NC9s9670",
+    "hGuiflP0yaw",
+    "jkjOxb1_w-k",
+    "kxiMez1I0_U",
+    "pBD8P3LGW9k"
+   ],
+   "verse": "Lamentations 4:17",
+   "rank": "deacon"
+  },
+  {
+   "id": "g25",
+   "q": "Who are they which say they are Jews and are not, the synagogue of Satan?",
+   "gold": [
+    "SxDuvLQEkHI"
+   ],
+   "also": [
+    "0FPiXYsd-z8",
+    "3eKbwUxDlvE",
+    "C25twRrhOd0",
+    "CiL1d9RUSfE",
+    "Dz9y53bdfd4",
+    "HNnKoVf4zOs",
+    "UWI2pcKI1hA",
+    "hl4QPnfexaQ",
+    "lLnOHLGpDgU",
+    "maQroMAMqbw",
+    "q5IK6YdmCh0",
+    "wHLEgliquFU",
+    "xIzsjL7PUx8",
+    "xWuNI4KEMqU"
+   ],
+   "verse": "Revelation 2:9",
+   "rank": "deacon"
+  },
+  {
+   "id": "g26",
+   "q": "What is the whole armour of God in Ephesians 6?",
+   "gold": [
+    "BcG8X9aUt8s"
+   ],
+   "also": [
+    "XKQtjuPlUa0",
+    "eNMvid6j-qk",
+    "edLGM5R-Ct0",
+    "uINOczaGz48",
+    "ugTJ25CoQns"
+   ],
+   "verse": "Ephesians 6:10",
+   "rank": "deacon"
+  },
+  {
+   "id": "g27",
+   "q": "Who is the chosen generation and royal priesthood in 1 Peter 2?",
+   "gold": [
+    "_6tfSfvYe5o"
+   ],
+   "also": [
+    "EBEwdiVcsTg",
+    "KfL5WPY_Heo",
+    "g3Yh2GSq8E4",
+    "ga08yEpIDoA",
+    "uuA0OmtQ6Fo"
+   ],
+   "verse": "1 Peter 2:9",
+   "rank": "deacon"
+  },
+  {
+   "id": "g28",
+   "q": "Why are we to them as a very lovely song in Ezekiel 33?",
+   "gold": [
+    "yRPiKi_Q6LU"
+   ],
+   "also": [
+    "6Dl-MWSR9-Q"
+   ],
+   "verse": "Ezekiel 33:32",
+   "rank": "deacon"
+  },
+  {
+   "id": "g29",
+   "q": "Was the prophet sent to be liked when God said hear ye indeed but understand not?",
+   "gold": [
+    "-cEhJw1V02Y"
+   ],
+   "also": [
+    "3gCB2OjDOv8",
+    "elNEB8tpb-c",
+    "g3Yh2GSq8E4",
+    "lLhmy-FkxmY",
+    "wTdKvZUyQdE"
+   ],
+   "verse": "Isaiah 6:9",
+   "rank": "deacon"
+  },
+  {
+   "id": "g30",
+   "q": "What happens when there is no vision for the people?",
+   "gold": [
+    "0aM832-ESy0"
+   ],
+   "also": [
+    "MYjE1-GE1kg",
+    "QczbDHIehUU",
+    "gNwLUTO-JOc",
+    "mgZyw88Kvhs",
+    "yRPiKi_Q6LU"
+   ],
+   "verse": "Proverbs 29:18",
+   "rank": "captain"
+  },
+  {
+   "id": "g31",
+   "q": "Why do husbands and wives argue? What does pride have to do with contention?",
+   "gold": [
+    "eNMvid6j-qk"
+   ],
+   "also": [],
+   "verse": "Proverbs 13:10",
+   "rank": "captain"
+  },
+  {
+   "id": "g32",
+   "q": "What is the story of the mother and her seven sons in Maccabees?",
+   "gold": [
+    "jkjOxb1_w-k"
+   ],
+   "also": [
+    "ZztygjY4U2w"
+   ],
+   "verse": "2 Maccabees 7:20",
+   "rank": "captain"
+  },
+  {
+   "id": "g33",
+   "q": "How should we instruct brothers who oppose themselves, in meekness?",
+   "gold": [
+    "kVa8_cJOSDw"
+   ],
+   "also": [
+    "jUTjrFS8YGQ"
+   ],
+   "verse": "2 Timothy 2:25",
+   "rank": "captain"
+  },
+  {
+   "id": "g34",
+   "q": "Is social media a device Satan uses to devour our youth?",
+   "gold": [
+    "48F5J8cEL2I"
+   ],
+   "also": [
+    "EeGTj5_0BCM",
+    "MSghv3QbJAo",
+    "NFoL6EJ2gEY",
+    "NtwCJWtpPQY",
+    "RgBIWDUzPU0",
+    "_zOB4Ip0MNk",
+    "eNMvid6j-qk",
+    "edLGM5R-Ct0",
+    "fJ_pW-RImxU",
+    "gF8ALt0DzR4",
+    "hlZo30CYViE",
+    "kVa8_cJOSDw",
+    "ofu8AVS6rew",
+    "xWuNI4KEMqU"
+   ],
+   "verse": "1 Peter 5:8",
+   "rank": "captain"
+  },
+  {
+   "id": "g35",
+   "q": "Why did the apostles rejoice after being beaten for the name of Jesus?",
+   "gold": [
+    "z55asCbUER8"
+   ],
+   "also": [
+    "XKQtjuPlUa0"
+   ],
+   "verse": "Acts 5:40",
+   "rank": "captain"
+  },
+  {
+   "id": "g36",
+   "q": "What does it mean to be found of him in peace without spot and blameless?",
+   "gold": [
+    "B17IISPLBqc"
+   ],
+   "also": [
+    "-QJZ04vGiMw",
+    "1EA0bCnDeNo",
+    "e51lFpTuIds",
+    "nwLjEGhd2oA",
+    "sHhY3vLTrj8"
+   ],
+   "verse": "2 Peter 3:14",
+   "rank": "captain"
+  },
+  {
+   "id": "g37",
+   "q": "Before the decree bring forth: when should we flee?",
+   "gold": [
+    "OArV9VzQQ3U"
+   ],
+   "also": [
+    "-QJZ04vGiMw",
+    "0N1tUWScwMU",
+    "82ynFHrgPuk",
+    "E-kcKguJMSI",
+    "Iux2iP0ok6I",
+    "M774XQNAWBo",
+    "NFoL6EJ2gEY",
+    "RtKx6aQEzDM",
+    "a5Dzjsx02qA",
+    "lLnOHLGpDgU",
+    "lM9ftpXIPo0",
+    "oEsR_0bKJww",
+    "pBD8P3LGW9k",
+    "sgeJEYu1ZEg",
+    "wSzqf-nAr98"
+   ],
+   "verse": "Zephaniah 2:2",
+   "rank": "captain"
+  },
+  {
+   "id": "g38",
+   "q": "Whom shall he teach knowledge, precept upon precept?",
+   "gold": [
+    "GeMwnpTzAcY"
+   ],
+   "also": [
+    "7gYy1m-_ask",
+    "j2FoUSpuWIs",
+    "kw1RCi6Wuzk",
+    "lLhmy-FkxmY"
+   ],
+   "verse": "Isaiah 28:9",
+   "rank": "captain"
+  },
+  {
+   "id": "g39",
+   "q": "What was the place of exercise Jason set up in Jerusalem in 2 Maccabees 4?",
+   "gold": [
+    "pBD8P3LGW9k"
+   ],
+   "also": [
+    "Qw2v07pohR4",
+    "aSKl5k_IWzo",
+    "mkiExG7y_UA",
+    "qe6mEXTfkPc",
+    "v7JMsDMvuXw"
+   ],
+   "verse": "2 Maccabees 4:9",
+   "rank": "captain"
+  },
+  {
+   "id": "g40",
+   "q": "What must Israel confess for God to remember his covenant in Leviticus 26?",
+   "gold": [
+    "ATNM0yYhwX8"
+   ],
+   "also": [
+    "X7MoCscece0"
+   ],
+   "verse": "Leviticus 26:40",
+   "rank": "captain"
+  },
+  {
+   "id": "g41",
+   "q": "What does Jeremiah 5 mean by they overpass the deeds of the wicked and judge not the cause of the fatherless?",
+   "gold": [
+    "bx1Ub_OMoZ4"
+   ],
+   "also": [],
+   "verse": "Jeremiah 5:28",
+   "rank": "captain"
+  },
+  {
+   "id": "g42",
+   "q": "How do we avoid being taken advantage of by Satan's devices around Passover?",
+   "gold": [
+    "gTc6TQLSDrI"
+   ],
+   "also": [
+    "_zOB4Ip0MNk"
+   ],
+   "verse": "2 Corinthians 2:11",
+   "rank": "captain"
+  },
+  {
+   "id": "g43",
+   "q": "What happens to those that hated knowledge and did not choose the fear of the Lord?",
+   "gold": [
+    "CO-THOc-IhQ"
+   ],
+   "also": [],
+   "verse": "Proverbs 1:29",
+   "rank": "captain"
+  },
+  {
+   "id": "g44",
+   "q": "Why was Shemaiah hired to make Nehemiah afraid?",
+   "gold": [
+    "3eKbwUxDlvE"
+   ],
+   "also": [
+    "EeGTj5_0BCM",
+    "mkiExG7y_UA",
+    "v7JMsDMvuXw"
+   ],
+   "verse": "Nehemiah 6:13",
+   "rank": ""
+  },
+  {
+   "id": "g45",
+   "q": "Can you serve God and mammon?",
+   "gold": [
+    "wwW7PKHkqjs"
+   ],
+   "also": [
+    "5UuToCN9Irg",
+    "kw1RCi6Wuzk"
+   ],
+   "verse": "Matthew 6:24",
+   "rank": ""
+  },
+  {
+   "id": "g46",
+   "q": "Where would the twelve tribes be scattered according to Deuteronomy 28?",
+   "gold": [
+    "Dkl9wrJtETw"
+   ],
+   "also": [
+    "6XyhSewrzz0",
+    "93fP6cddXrs",
+    "Am3Q1G6jmk4",
+    "TVP5_nyFcHs",
+    "X7MoCscece0",
+    "XLxd9su1ZIk",
+    "a5Dzjsx02qA",
+    "elNEB8tpb-c",
+    "mkiExG7y_UA"
+   ],
+   "verse": "Deuteronomy 28:64",
+   "rank": ""
+  },
+  {
+   "id": "g47",
+   "q": "Why are almost all things purged with blood under the law?",
+   "gold": [
+    "zDdyWiftNlk"
+   ],
+   "also": [
+    "LG6hUTvnd1k"
+   ],
+   "verse": "Hebrews 9:22",
+   "rank": ""
+  }
+ ]
+}
