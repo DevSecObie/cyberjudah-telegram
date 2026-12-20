@@ -159,3 +159,27 @@ test("a chosen class moment carries the words said around it; the moment itself 
   assert.ok(found.text.startsWith("Opening words of the fixture. Preview fixture retrieval words"), found.text.slice(0, 80));
   assert.ok(found.text.includes("finish the thought") && !found.text.includes("Before the window") && !found.text.includes("Too late"));
 });
+
+test("a long question's keyword searches use the search words a model wrote; a failed model falls back to the question's words", async t => {
+  const { env, sql, inputs } = fixture(t, {});
+  env.TEACH = env.DB;
+  env.VEC.query = async () => ({ matches: [] });
+  const said = "Preview fixture words spoken in a recorded class about the hireling who fleeth because he careth not, long enough to count as a passage for retrieval.";
+  teachings(sql).run("Preview class (not a real class)", said, "classes", "2026-01-01", video, 100, null, JSON.stringify([[0, 100], [40, 112]]));
+  const ask = "Why would a paid worker run away when trouble comes to the flock?";
+  // Without the model's words nothing matches: the question never says "hireling".
+  env.RETRIEVE_WORDS = "off";
+  assert.equal((await retrieve(env, ask)).length, 0);
+  delete env.RETRIEVE_WORDS;
+  const run = env.AI.run;
+  env.AI.run = async (id, input) => (id.includes("gemma") ? { response: "hireling fleeth flock" } : run(id, input));
+  const found = await retrieve(env, ask);
+  assert.equal(found[0]?.video, video);
+  env.AI.run = async (id, input) => { if (id.includes("gemma")) throw new Error("model gone"); return run(id, input); };
+  assert.equal((await retrieve(env, ask)).length, 0);
+  // A short question is searched by its own words, with no model call.
+  inputs.length = 0;
+  env.AI.run = run;
+  await retrieve(env, "hireling");
+  assert.equal(inputs.some((i) => i.id.includes("gemma")), false);
+});

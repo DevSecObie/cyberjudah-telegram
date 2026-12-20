@@ -75,6 +75,9 @@ export type Env = {
   SEARCH_AI_QUOTA_EXEMPT?: string;
   /** Catalog model for the owner-funded, library-only search answer. Unset uses ASK_FREE_MODEL. */
   SEARCH_AI_MODEL?: string;
+  /** "off" stops the search-words model in retrieve (ai.ts searchWords); RETRIEVE_WORDS_MODEL changes it. */
+  RETRIEVE_WORDS?: string;
+  RETRIEVE_WORDS_MODEL?: string;
   SEARCH_AI_FREE_ONLY?: string;
   /** End-to-end tests only: "on" lets a request name its moment (x-e2e-now), to test the Sabbath pause on any day. Never set in wrangler.jsonc. */
   E2E_CLOCK?: string;

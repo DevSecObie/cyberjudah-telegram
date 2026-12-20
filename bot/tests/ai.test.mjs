@@ -204,3 +204,13 @@ test("no recording fills more than two places; passages without a recording are 
   const list = [{ video: "v1", t: 1 }, { video: "v1", t: 2 }, { video: "v1", t: 3 }, { kind: "verse" }, { video: "v2", t: 1 }, { kind: "verse" }];
   assert.deepEqual(capPerRecording(list), [{ video: "v1", t: 1 }, { video: "v1", t: 2 }, { kind: "verse" }, { video: "v2", t: 1 }, { kind: "verse" }]);
 });
+
+test("searchWordsOf keeps a model's search words and refuses an answer", async () => {
+  const { searchWordsOf } = await import("../src/ai.mjs");
+  assert.equal(searchWordsOf("Edom, Esau, Mount Seir, Obadiah 1:18"), "Edom Esau Mount Seir Obadiah 1:18");
+  assert.equal(searchWordsOf("Sabbath sabbath rest seventh day\nignored second line"), "Sabbath rest seventh day");
+  assert.equal(searchWordsOf("The curse is in Deuteronomy 28. It says Israel goes to Egypt in ships."), "");
+  assert.equal(searchWordsOf(""), "");
+  assert.equal(searchWordsOf("<think>plan</think>Jacob Israel twelve tribes"), "Jacob Israel twelve tribes");
+  assert.equal(searchWordsOf("a b c d e f g h i j k l m n o p").split(" ").length, 12);
+});
