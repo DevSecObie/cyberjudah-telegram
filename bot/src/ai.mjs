@@ -111,6 +111,23 @@ export function keywordsOf(question) {
   return words.filter((w) => /\d/.test(w) || !ASKING.has(w.toLowerCase())).join(" ");
 }
 
+/** What the search-words model is told: pick the words a keyword search should look for, never answer. */
+export const SEARCH_WORDS_PROMPT = "You turn a reader's question into words for a keyword search over the King James Bible (with the Apocrypha) and the transcripts of Bible classes. Reply with one line of search words only: the names, places, scripture references and key subject words of the question, and at most four words the King James Bible itself uses for the same thing. Leave out question words and common words. Never answer the question, never explain, no punctuation except in a verse reference such as Deuteronomy 28:68.";
+
+/**
+ * The search words a model wrote for a question, cleaned for a keyword search: one line, words
+ * and verse references only, question and filler words dropped, each word once, at most twelve.
+ * Empty when the reply is unusable (too long, an answer rather than words), so the question's own
+ * key words (keywordsOf) are searched instead.
+ */
+export function searchWordsOf(reply) {
+  const line = String(reply ?? "").replace(/<think>[\s\S]*?<\/think>/g, " ").split(/\n/).map((l) => l.trim()).find(Boolean) ?? "";
+  if (!line || line.length > 200 || /[.!?]\s+\p{Lu}/u.test(line)) return "";
+  const seen = new Set();
+  const words = keywordsOf(line.replace(/[,;|/]+/g, " ")).split(/\s+/).filter((w) => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase()));
+  return words.slice(0, 12).join(" ");
+}
+
 /**
  * Reciprocal rank fusion (Cormack, Clarke and Büttcher, 2009): one list from several searches,
  * each item scored by the sum of 1/(k + its rank) in every list it is in. Ranks, not scores, so a

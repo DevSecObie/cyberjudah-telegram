@@ -8,7 +8,7 @@ import { approvedFor, approvedSources } from "./approved-answers";
 import { cacheKey, cachedAnswer, keepAnswer, linkTrace } from "./answer-cache";
 import { runSearch } from "./search";
 import type { Env, Exec } from "./env";
-import { ANSWER_MODEL, answerCandidates, buildPrompt, referencesIn, retrievalText, routeOf, dedupeMatches, keywordsOf, fuseByRank, capPerRecording, notInTheClasses, EMBED_MODEL, RERANK_MODEL, splitFollowups, VOICE_MODEL, VOICES, type Passage, type Turn } from "./ai.mjs";
+import { ANSWER_MODEL, answerCandidates, buildPrompt, referencesIn, retrievalText, routeOf, dedupeMatches, keywordsOf, searchWordsOf, SEARCH_WORDS_PROMPT, fuseByRank, capPerRecording, notInTheClasses, EMBED_MODEL, RERANK_MODEL, splitFollowups, VOICE_MODEL, VOICES, type Passage, type Turn } from "./ai.mjs";
 import { runAgent, type AgentEvent } from "./agent";
 import { studyFields, type StudyFields } from "./study-plan";
 import { MAX_RESEARCH_ROUNDS, MAX_RESEARCH_MS, adminBudgetPool, researchRounds, researchSignal, timeLeft } from "./research-policy.mjs";
@@ -28,7 +28,7 @@ import { creditsConfig, hold, ownerOfUser, prepare, settle, typicalMc, wallet, t
 import { estimateMc, MC_USD, mcOfUsd, viaUnifiedBilling } from "../../shared/credits.mjs";
 import { freeSpend, makeSpend, type Spend } from "./spend";
 import { reserveFreeBudget, settleFreeBudget, type FreeReservation } from "./free-budget";
-import { ModelBudgetError, researchOpen } from "./agent-open";
+import { chatText, ModelBudgetError, researchOpen } from "./agent-open";
 import { withAskSourcePictures } from "./ask-source-pictures";
 import { withAskBookLinks } from "./ask-source-links";
 import { recordRetrieval, assessCoverage, hasControlText, SMALL_TALK, markCoverageGap, isCoverageGap } from "./grounding.mjs";
@@ -75,15 +75,46 @@ const VECTOR_POOL = 50, SPOKEN_POOL = 20, RERANK_POOL = 40;
  * are merged by rank (reciprocal rank fusion), a reranker reads the best of them against the
  * question, and no recording fills more than two places.
  */
+/** The model that writes a question's search words (RETRIEVE_WORDS_MODEL to change it, RETRIEVE_WORDS "off" to stop). */
+const SEARCH_WORDS_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+/** How long the search words may take before the question's own key words are searched instead. */
+const SEARCH_WORDS_MS = 1500;
+
+/**
+ * The words the keyword searches look for. A question of five or more key words is turned into
+ * search words by a small hosted model (names, places, references, and the King James Bible's own
+ * words for the subject), so the keyword searches stop matching the question's incidental words.
+ * A short question, a model that fails or is late, or an unusable reply: the question's own key words.
+ */
+async function searchWords(env: Env, text: string, spend?: Spend, signal?: AbortSignal): Promise<string> {
+  const own = keywordsOf(text) || text;
+  if (env.RETRIEVE_WORDS === "off" || own.split(/\s+/).length < 5) return own;
+  const id = env.RETRIEVE_WORDS_MODEL?.trim() || SEARCH_WORDS_MODEL;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), SEARCH_WORDS_MS); });
+  try {
+    const input = { messages: [{ role: "system", content: SEARCH_WORDS_PROMPT }, { role: "user", content: text.slice(0, 600) }], max_tokens: 60, temperature: 0, chat_template_kwargs: { enable_thinking: false } };
+    // Not logged by the gateway: the input is the reader's question (providers.ts viaGateway).
+    const work = (env.AI as unknown as { run(model: string, input: unknown, options?: unknown): Promise<unknown> }).run(id, input, { ...viaGateway(env), ...(signal ? { signal } : {}) }) as Promise<Record<string, unknown>>;
+    const res = await Promise.race([work.catch(() => null), late]);
+    if (!res || typeof res !== "object") return own;
+    const read = chatText(res);
+    const model = MODELS.find((m) => m.id === id);
+    if (model) spend?.call(read.usage, model);
+    return searchWordsOf(read.text) || own;
+  } catch { return own; } finally { clearTimeout(timer); }
+}
+
 export async function retrieve(env: Env, text: string, topK = 12, spend?: Spend, signal?: AbortSignal): Promise<(Passage & { score: number })[]> {
-  const keywords = keywordsOf(text) || text;
+  // The search by meaning reads the question itself; only the keyword searches wait for its search words.
+  const words = searchWords(env, text, spend, signal);
   const [vectorRes, keywordRes, spokenRes, hosts] = await Promise.all([
     // Search by meaning falls back to the keyword searches alone if Workers AI or Vectorize fails,
     // so a question is still answered (and Claude can still research) rather than failing whole.
     embed(env, [text], signal).then(([vector]) => (vector ? env.VEC.query(vector, { topK: VECTOR_POOL, returnMetadata: "all" }) : { matches: [] as VectorizeMatches["matches"] }))
       .catch((e: Error) => { console.error(JSON.stringify({ event: "retrieve_vector_failed", message: e.message?.slice(0, 120) })); return { matches: [] as VectorizeMatches["matches"] }; }),
-    runSearch(env.DB, keywords, undefined, 3, true).catch(() => null),
-    spokenPassages(env, keywords, SPOKEN_POOL).catch((e: Error) => { console.error(JSON.stringify({ event: "retrieve_spoken_failed", message: e.message?.slice(0, 120) })); return []; }),
+    words.then((keywords) => runSearch(env.DB, keywords, undefined, 3, true)).catch(() => null),
+    words.then((keywords) => spokenPassages(env, keywords, SPOKEN_POOL)).catch((e: Error) => { console.error(JSON.stringify({ event: "retrieve_spoken_failed", message: e.message?.slice(0, 120) })); return []; }),
     approvedOutsideHosts(env).catch(() => []),
   ]);
   // A passage must say something: scraps of captions ("do", "yeah so") sit close to every question.

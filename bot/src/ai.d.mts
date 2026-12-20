@@ -19,6 +19,8 @@ export function referencesIn(question: string): string[];
 export function citations(answer: string, count: number): number[];
 export function dedupeMatches<T extends Match>(matches: T[]): T[];
 export function keywordsOf(question: string): string;
+export const SEARCH_WORDS_PROMPT: string;
+export function searchWordsOf(reply: unknown): string;
 export function fuseByRank<T>(lists: T[][], keyOf: (item: T) => string, k?: number): (T & { fused: number })[];
 export function capPerRecording<T extends { video?: string }>(passages: T[], max?: number): T[];
 
