@@ -83,13 +83,14 @@ jobs:
           rm -rf web/dist
           cp -R cyberjudah-app/apps/expo/dist web/dist
           # Every page: no MIME sniffing, no full URL sent to other sites, and no other site may
-          # show the app inside a frame, except Telegram Web, which shows Mini Apps in one.
+          # show the app inside a frame, except Telegram Web, which shows Mini Apps in one, and the
+          # search site, which opens the reader over its own pages.
           # Expo names each script by its content, so those keep a year.
           cat > web/dist/_headers <<'HEADERS'
           /*
             X-Content-Type-Options: nosniff
             Referrer-Policy: strict-origin-when-cross-origin
-            Content-Security-Policy: frame-ancestors 'self' https://web.telegram.org
+            Content-Security-Policy: frame-ancestors 'self' https://web.telegram.org https://search.cyberjudah.io
           /_expo/static/*
             Cache-Control: public, max-age=31536000, immutable
           HEADERS

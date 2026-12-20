@@ -1,0 +1,1 @@
+- The web app may be shown inside search.cyberjudah.io, which opens the Bible reader over its own pages.
