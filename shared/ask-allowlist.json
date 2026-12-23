@@ -106,22 +106,6 @@
       "idKind": "moving-alias"
     },
     {
-      "id": "@cf/deepseek-ai/deepseek-v4-pro-0813",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/moonshotai/kimi-k2.7-code",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/moonshotai/kimi-k2.6",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/zai-org/glm-5.2",
-      "idKind": "moving-alias"
-    },
-    {
       "id": "anthropic/claude-haiku-4.5",
       "idKind": "moving-alias"
     },
@@ -198,23 +182,7 @@
       "idKind": "moving-alias"
     },
     {
-      "id": "@cf/meta/llama-3.1-8b-instruct-fp8",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/meta/llama-3.2-1b-instruct",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/meta/llama-3.2-3b-instruct",
-      "idKind": "moving-alias"
-    },
-    {
       "id": "@cf/zai-org/glm-4.7-flash",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/zai-org/glm-5.3-flash",
       "idKind": "moving-alias"
     },
     {
@@ -223,10 +191,6 @@
     },
     {
       "id": "@cf/ibm-granite/granite-4.0-h-micro",
-      "idKind": "moving-alias"
-    },
-    {
-      "id": "@cf/qwen/qwen3-30b-a3b-fp8",
       "idKind": "moving-alias"
     },
     {

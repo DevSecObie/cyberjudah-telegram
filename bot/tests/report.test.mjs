@@ -6,7 +6,7 @@ test("a reported Ask answer reaches the admins as its chat, its place and the re
   const text = reportMessage({ kind: "ask", chat: "abc12345def", turn: 3, reason: "wrong", question: "Why keep the Passover?", user: 42 });
   assert.equal(text, "An Ask answer was reported as wrong or misquoted: chat abc12345def, message 3.");
   assert.doesNotMatch(text, /Passover|42/);
-  assert.equal(reportMessage({ kind: "search", reason: "harmful", model: "@cf/zai-org/glm-5.3-flash" }), "A search AI answer was reported as harmful or offensive: model @cf/zai-org/glm-5.3-flash.");
+  assert.equal(reportMessage({ kind: "search", reason: "harmful", model: "@cf/zai-org/glm-4.7-flash" }), "A search AI answer was reported as harmful or offensive: model @cf/zai-org/glm-4.7-flash.");
   assert.equal(reportMessage({ kind: "search", reason: "harmful", model: "<b>x</b> y" }), "A search AI answer was reported as harmful or offensive.");
 });
 

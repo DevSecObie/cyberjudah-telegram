@@ -98,16 +98,16 @@ test("the IP backstop counts per address per day under its own limit", async () 
   assert.equal(await takeQuotaKey(e, key("8.8.8.8"), 5), true, "another address is unaffected");
 });
 
-test("the free tier offers every Workers AI text model, with Llama 3.1 8B the default", async () => {
+test("the free tier offers every Workers AI text model, with Gemma 4 the default", async () => {
   const e = env();
   const set = freeModels(e);
   assert.ok(set.size > 1, "more than the one default model");
-  assert.ok(set.has("@cf/meta/llama-3.1-8b-instruct-fp8"), "the default is in the set");
-  assert.ok(set.has("@cf/zai-org/glm-5.3-flash"), "Flash is offered too: it draws from the same free neurons");
-  assert.ok(set.has("@cf/deepseek-ai/deepseek-r1-distill-qwen-32b"));
+  assert.ok(set.has("@cf/google/gemma-4-26b-a4b-it"), "the default is in the set");
+  assert.ok(set.has("@cf/zai-org/glm-4.7-flash"), "Flash is offered too: it draws from the same free neurons");
+  assert.ok(set.has("@cf/deepseek-ai/deepseek-v4.1-flash-1017"));
   assert.ok(!set.has("anthropic/claude-sonnet-5"), "Claude is never free");
   assert.ok(![...set].some((id) => id.startsWith("@cf/baai/")), "embeddings are not Ask models");
-  assert.equal(freeModel(e).id, "@cf/meta/llama-3.1-8b-instruct-fp8");
-  const narrowed = freeModels({ ...e, ASK_FREE_MODELS: "@cf/meta/llama-3.1-8b-instruct-fp8" });
-  assert.deepEqual([...narrowed], ["@cf/meta/llama-3.1-8b-instruct-fp8"], "ASK_FREE_MODELS can narrow the menu");
+  assert.equal(freeModel(e).id, "@cf/google/gemma-4-26b-a4b-it");
+  const narrowed = freeModels({ ...e, ASK_FREE_MODELS: "@cf/google/gemma-4-26b-a4b-it" });
+  assert.deepEqual([...narrowed], ["@cf/google/gemma-4-26b-a4b-it"], "ASK_FREE_MODELS can narrow the menu");
 });

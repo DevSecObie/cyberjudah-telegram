@@ -4,7 +4,7 @@ The Search screen uses `SEARCH_AI_MODEL` for one answer from the retrieved Cyber
 passages. It does not enable Google web search, research tools or paid reader requests. Ask's
 model picker and pricing are unchanged.
 
-Production and staging use `@cf/meta/llama-3.1-8b-instruct-fp8`, eligible for Cloudflare's
+Production and staging use `@cf/google/gemma-4-26b-a4b-it`, eligible for Cloudflare's
 Workers AI free allowance. `SEARCH_AI_FREE_ONLY=on` rejects third-party model settings before
 retrieval, even when the reader has given consent. There is no paid fallback and no AI Gateway
 credit purchase is needed for Search. The owner requested free models only on October 8;

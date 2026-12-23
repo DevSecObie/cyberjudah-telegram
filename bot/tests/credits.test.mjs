@@ -5,7 +5,7 @@ import { MODELS } from "../../shared/ask-models.mjs";
 
 const NOW = Date.parse("2026-10-03T12:00:00Z");
 const OPUS = MODELS.find((m) => m.id === "anthropic/claude-opus-5");
-const GLM = MODELS.find((m) => m.id === "@cf/zai-org/glm-5.3-flash");
+const GLM = MODELS.find((m) => m.id === "@cf/zai-org/glm-4.7-flash");
 
 test("the balance is kept in millionths of a dollar, rounded up when charged, and shown in dollars", () => {
   assert.equal(mcOfUsd(0.05), 50000);

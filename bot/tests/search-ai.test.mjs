@@ -68,7 +68,7 @@ test("with nothing in the library it says so, on the default free model, and rep
   assert.equal(r.answer, "I could not find material answering this directly.");
   assert.deepEqual(r.related, { label: "Related library passages", passages: [] });
   assert.deepEqual(r.sources, []);
-  assert.equal(r.model, "@cf/meta/llama-3.1-8b-instruct-fp8");
+  assert.equal(r.model, "@cf/google/gemma-4-26b-a4b-it");
   // CYB-296: the response reports its own server-side latency in ms.
   assert.equal(typeof r.ms, "number");
   assert.ok(Number.isFinite(r.ms) && r.ms >= 0, `ms should be a finite, non-negative number (got ${r.ms})`);
@@ -133,7 +133,7 @@ test("external search needs consent before touching storage or retrieval; unknow
   assert.equal((await answerSearch({ SEARCH_AI_MODEL: GOOGLE, SEARCH_AI_FREE_ONLY: "off" }, "Melchizedek", 7)).reason, "consent");
   // A hosted (Cloudflare) model needs the reader's agreement too; agreeing to another provider is not enough.
   // No bindings at all: any storage, retrieval or model call before the check would throw.
-  for (const consent of [[], ["Google"], ["Anthropic"]]) assert.equal((await answerSearch({ SEARCH_AI_MODEL: "@cf/meta/llama-3.1-8b-instruct-fp8" }, "Melchizedek", 7, consent)).reason, "consent");
+  for (const consent of [[], ["Google"], ["Anthropic"]]) assert.equal((await answerSearch({ SEARCH_AI_MODEL: "@cf/google/gemma-4-26b-a4b-it" }, "Melchizedek", 7, consent)).reason, "consent");
   for (const id of ["google/not-in-catalog", "anthropic/claude-opus-5"]) {
     assert.equal(searchModel({ SEARCH_AI_MODEL: id }), null);
     assert.equal((await answerSearch({ SEARCH_AI_MODEL: id }, "Melchizedek", 7, ["Google"])).reason, "unavailable");
@@ -280,7 +280,7 @@ test("route checks consent even on a cached answer and separates models in the e
   assert.deepEqual({ sent: sent.length, lookups: matched.length }, hostedBefore);
   assert.equal((await request("Melchizedek", HOSTED)).status, 200);
   assert.equal(cache.size, 2);
-  assert.ok(sent.some(s => s.model.startsWith("@cf/meta/")));
+  assert.ok(sent.some(s => s.model.startsWith("@cf/google/gemma-4")));
   const beforeEnforce = sent.length;
   env.ASK_COVERAGE_MODE = "enforce";
   assert.equal((await request("Melchizedek", HOSTED)).status, 200);
@@ -322,7 +322,7 @@ test("the exact Genesis 1:1 cited draft survives checkedVerses into valid citati
       assert.equal(r.citation_diagnostics.citation_tokens_found, 1);
       assert.equal(r.citation_diagnostics.retries, 0);
       assert.equal(r.sources[0].n, 1);
-      assert.equal(r.model, "@cf/meta/llama-3.1-8b-instruct-fp8");
+      assert.equal(r.model, "@cf/google/gemma-4-26b-a4b-it");
       const calls = sent.filter(s => s.model === r.model);
       assert.equal(calls.length, 1, "a preserved citation needs no retry");
       assert.match(calls[0].input.messages[0].content, /source_n=1 -> \[1\]/);
@@ -594,7 +594,7 @@ test('every free Workers AI model is offered in the app, not only a promoted few
 });
 
 test('the stronger free model is admitted to native Ask when configured', async () => {
-  const e = { ...env(), ASK_FREE_MODEL: '@cf/google/gemma-4-26b-a4b-it', ASK_FREE_MODELS: '@cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-3.1-8b-instruct-fp8' };
+  const e = { ...env(), ASK_FREE_MODEL: '@cf/google/gemma-4-26b-a4b-it', ASK_FREE_MODELS: '@cf/google/gemma-4-26b-a4b-it,@cf/zai-org/glm-4.7-flash' };
   const r = await answerApp(e, 'melchizedek', 'acct-g', [], AGREED);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(r.model, '@cf/google/gemma-4-26b-a4b-it');
@@ -636,8 +636,8 @@ test('class attribution isolates data origins, declines conflicting names and do
 });
 
 test("a deep app question goes to the stronger free model when one is configured; a light one stays on the fast default", async () => {
-  const e = { ...env(), ASK_FREE_MODEL: '@cf/google/gemma-4-26b-a4b-it', ASK_FREE_DEEP_MODEL: '@cf/deepseek-ai/deepseek-v4-flash-0731', ASK_FREE_MODELS: '@cf/google/gemma-4-26b-a4b-it,@cf/deepseek-ai/deepseek-v4-flash-0731' };
-  assert.equal((await answerApp(e, 'Why do we keep the Passover?', 'acct-r', [], AGREED)).model, '@cf/deepseek-ai/deepseek-v4-flash-0731');
+  const e = { ...env(), ASK_FREE_MODEL: '@cf/google/gemma-4-26b-a4b-it', ASK_FREE_DEEP_MODEL: '@cf/deepseek-ai/deepseek-v4.1-flash-1017', ASK_FREE_MODELS: '@cf/google/gemma-4-26b-a4b-it,@cf/deepseek-ai/deepseek-v4.1-flash-1017' };
+  assert.equal((await answerApp(e, 'Why do we keep the Passover?', 'acct-r', [], AGREED)).model, '@cf/deepseek-ai/deepseek-v4.1-flash-1017');
   assert.equal((await answerApp(e, 'Who was Naamah?', 'acct-r', [], AGREED)).model, '@cf/google/gemma-4-26b-a4b-it');
   assert.equal((await answerApp(e, 'Why do we keep the Passover?', 'acct-r', [], AGREED, 55000, { model: '@cf/google/gemma-4-26b-a4b-it' })).model, '@cf/google/gemma-4-26b-a4b-it', 'a chosen model is kept');
 });
