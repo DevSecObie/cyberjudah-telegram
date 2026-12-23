@@ -19,7 +19,7 @@ test("the model list is Cloudflare's catalog: every model priced, spoken to in a
   assert.equal(modelOf("no/such-model").id, "anthropic/claude-opus-5", "an unknown choice falls back to the default");
   for (const none of [undefined, null, ""]) assert.equal(modelOf(none, "claude-opus-5").id, "anthropic/claude-opus-5", `no choice (${none}) is the setup's own model`);
   assert.equal(modelOf(undefined, "claude-sonnet-5").id, "anthropic/claude-sonnet-5");
-  const free = modelOf("@cf/zai-org/glm-5.3-flash");
+  const free = modelOf("@cf/zai-org/glm-4.7-flash");
   assert.equal(free.format, "chat", "the free model researches with tools");
 });
 
@@ -32,7 +32,7 @@ test("an answer is charged at its own model's price, whatever way the provider r
   // Responses: the same, under input_tokens_details.
   assert.equal(unitsFor({ input_tokens: 1000, output_tokens: 100, input_tokens_details: { cached_tokens: 400 } }, gpt), 360);
   assert.equal(costFactor(opus), 1);
-  assert.ok(costFactor(modelOf("@cf/zai-org/glm-5.3-flash")) < 0.05);
+  assert.ok(costFactor(modelOf("@cf/zai-org/glm-4.7-flash")) < 0.05);
 });
 
 const TOOLS = [{ name: "search_library", description: "Search.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } }];
@@ -84,7 +84,7 @@ test("chat completions: the model searches with the same tool, then answers; the
 });
 
 test("Workers AI's own reply shape, and a tool input that does not fit the schema is refused without running the tool", async () => {
-  const { r, ran, sent } = await research("@cf/zai-org/glm-5.3-flash", [
+  const { r, ran, sent } = await research("@cf/zai-org/glm-4.7-flash", [
     { response: null, tool_calls: [{ name: "search_library", arguments: { nope: 1 } }], usage: { prompt_tokens: 100, completion_tokens: 5 } },
     { response: "An answer.", usage: { prompt_tokens: 100, completion_tokens: 5 } },
   ]);
@@ -141,14 +141,14 @@ test("the agreement card names where a provider is based only when that is known
 
 test("an answer keeps each model's full reasoning: no reasoning setting is sent unless a step asks not to think", async () => {
   const reply = () => ({ choices: [{ message: { role: "assistant", content: "Keep it for ever [1]." }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 10 } });
-  const deep = await research("@cf/deepseek-ai/deepseek-v4-flash-0731", [reply()]);
+  const deep = await research("@cf/deepseek-ai/deepseek-v4.1-flash-1017", [reply()]);
   assert.equal(deep.sent[0].input.reasoning_effort, undefined);
   assert.equal(deep.sent[0].input.chat_template_kwargs, undefined);
 });
 
 test("a step asked not to think: DeepSeek V4 reasons at none and Gemma 4 turns thinking off", async () => {
   const reply = () => ({ choices: [{ message: { role: "assistant", content: "[]" }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 2 } });
-  for (const [id, check] of [["@cf/deepseek-ai/deepseek-v4-flash-0731", (i) => assert.equal(i.reasoning_effort, "none")], ["@cf/google/gemma-4-26b-a4b-it", (i) => assert.deepEqual(i.chat_template_kwargs, { enable_thinking: false })]]) {
+  for (const [id, check] of [["@cf/deepseek-ai/deepseek-v4.1-flash-1017", (i) => assert.equal(i.reasoning_effort, "none")], ["@cf/google/gemma-4-26b-a4b-it", (i) => assert.deepEqual(i.chat_template_kwargs, { enable_thinking: false })]]) {
     const { env, sent } = binding([reply()]);
     await researchOpen(env, modelOf(id), "S", [{ role: "user", content: "q" }], [], new Map(), async () => ({ content: "" }), () => {}, 1, undefined, false, "Plan.", { think: false });
     check(sent[0].input);
@@ -161,7 +161,7 @@ const B = "｜";
 const DSML_REPLY = `<${B}DSML${B}tool_calls>\n<${B}DSML${B}invoke name="search_library">\n<${B}DSML${B}parameter name="query" string="true">12 tribes today</${B}DSML${B}parameter>\n</${B}DSML${B}invoke>\n</${B}DSML${B}tool_calls>`;
 
 test("DeepSeek's DSML tool calls in the text are run as tools, and the markup never reaches the reader", async () => {
-  const { r, ran, events, sent } = await research("@cf/deepseek-ai/deepseek-v4-flash-0731", [
+  const { r, ran, events, sent } = await research("@cf/deepseek-ai/deepseek-v4.1-flash-1017", [
     { choices: [{ message: { role: "assistant", content: DSML_REPLY }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 40 } },
     { choices: [{ message: { role: "assistant", content: "The tribes are named in the classes [1]." }, finish_reason: "stop" }], usage: { prompt_tokens: 200, completion_tokens: 20 } },
   ]);
@@ -176,7 +176,7 @@ test("markup repair remains inside the hard model-call ceiling", async () => {
     { choices: [{ message: { role: "assistant", content: `Let me look. ${DSML_REPLY}` }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 40 } },
   ]);
   const events = [];
-  const r1 = await researchOpen(env, modelOf("@cf/deepseek-ai/deepseek-v4-flash-0731"), "S", [{ role: "user", content: "q" }], TOOLS, SCHEMAS, async () => ({ content: "" }), (e) => events.push(e), 1);
+  const r1 = await researchOpen(env, modelOf("@cf/deepseek-ai/deepseek-v4.1-flash-1017"), "S", [{ role: "user", content: "q" }], TOOLS, SCHEMAS, async () => ({ content: "" }), (e) => events.push(e), 1);
   assert.equal(r1.text, "Let me look.", "text around the markup is kept, the markup removed");
   assert.equal(sent.length, 1);
 
@@ -184,7 +184,7 @@ test("markup repair remains inside the hard model-call ceiling", async () => {
     { choices: [{ message: { role: "assistant", content: DSML_REPLY }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 40 } },
     { choices: [{ message: { role: "assistant", content: "An answer [1]." }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 10 } },
   ]);
-  const r2 = await researchOpen(second.env, modelOf("@cf/deepseek-ai/deepseek-v4-flash-0731"), "S", [{ role: "user", content: "q" }], TOOLS, SCHEMAS, async () => ({ content: "" }), () => {}, 1);
+  const r2 = await researchOpen(second.env, modelOf("@cf/deepseek-ai/deepseek-v4.1-flash-1017"), "S", [{ role: "user", content: "q" }], TOOLS, SCHEMAS, async () => ({ content: "" }), () => {}, 1);
   assert.equal(r2.text, "");
   assert.equal(r2.cut, true);
   assert.equal(second.sent.length, 1, "repair cannot exceed a one-call ceiling");

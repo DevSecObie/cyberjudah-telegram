@@ -37,7 +37,7 @@ test("release verification fails if cached answers bypass withdrawn consent", as
   await assert.rejects(verifyRelease(fixture({ cachedConsent: true }).options), /Withdrawn consent/);
 });
 test("a hosted Search model is verified with one consented call; its consent probe and withdrawn consent are checked too", async () => {
-  const id = "@cf/meta/llama-3.1-8b-instruct-fp8";
+  const id = "@cf/google/gemma-4-26b-a4b-it";
   const f = fixture({ model: id, expectedModel: id });
   const logs = [];
   await verifyRelease({ ...f.options, log: line => logs.push(line) }); assert.equal(f.count(), 1);
@@ -54,7 +54,7 @@ test("staging may report a spent free answer budget; production and other failur
   await assert.rejects(verifyRelease({ ...fixture({ answerStatus: 503 }).options, allowPaused: true }), /Search answer:/);
 });
 test("a single slow or unavailable answer is tried once more; two in a row fail", async () => {
-  const id = "@cf/meta/llama-3.1-8b-instruct-fp8";
+  const id = "@cf/google/gemma-4-26b-a4b-it";
   const timeout = () => Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
   // Each answer request, in turn: throw (timeout), a status to return, or pass through to the fixture.
   const flaky = (plan) => {
@@ -114,7 +114,7 @@ test("a source list alone is not a valid citation, and diagnostics never echo a 
   await verifyRelease(fixture({ sources: [{ n: 2 }, { n: 7 }], answer: { answer: "Grouped references [2, 7]." } }).options);
 });
 test("the answer request has its own wait, longer than the other requests'", async () => {
-  const id = "@cf/meta/llama-3.1-8b-instruct-fp8";
+  const id = "@cf/google/gemma-4-26b-a4b-it";
   // A reply that takes 150 ms: within an 80 ms wait it never arrives (two tries, then the check
   // fails), within a 300 ms wait it does. The other requests are unaffected either way.
   const slow = (answerWaitMs) => {

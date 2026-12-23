@@ -24,8 +24,7 @@ export const FRONTIER_ORDER = [
   "alibaba/qwen3.7-max", "xai/grok-4.6", "xai/grok-4.5",
   "anthropic/claude-opus-4.8", "anthropic/claude-opus-4.7", "anthropic/claude-opus-4.6",
   "anthropic/claude-opus-4.5", "google/gemini-2.5-pro", "alibaba/qwen3-max",
-  "@cf/zai-org/glm-5.3", "@cf/deepseek-ai/deepseek-v4-pro-0813",
-  "@cf/moonshotai/kimi-k2.7-code", "@cf/moonshotai/kimi-k2.6", "@cf/zai-org/glm-5.2",
+  "@cf/zai-org/glm-5.3",
 ];
 const FRONTIER = new Set(FRONTIER_ORDER);
 export const FAST = new Set([
@@ -35,10 +34,8 @@ export const FAST = new Set([
   "openai/gpt-4.1-mini", "openai/gpt-4.1-nano", "openai/gpt-4o-mini",
   "openai/gpt-5-mini", "openai/gpt-5-nano", "openai/gpt-5.4-mini", "openai/gpt-5.4-nano",
   "openai/gpt-5.6-luna", "openai/gpt-6-luna", "openai/o3-mini", "openai/o4-mini",
-  "@cf/meta/llama-3.1-8b-instruct-fp8", "@cf/meta/llama-3.2-1b-instruct",
-  "@cf/meta/llama-3.2-3b-instruct", "@cf/zai-org/glm-4.7-flash", "@cf/zai-org/glm-5.3-flash",
-  "@cf/openai/gpt-oss-20b", "@cf/ibm-granite/granite-4.0-h-micro",
-  "@cf/qwen/qwen3-30b-a3b-fp8", "@cf/daily-co/phonellm-mini-alpha-2",
+  "@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-20b", "@cf/ibm-granite/granite-4.0-h-micro",
+  "@cf/daily-co/phonellm-mini-alpha-2",
 ]);
 
 export const MODELS = data.models.map((m) => ({
