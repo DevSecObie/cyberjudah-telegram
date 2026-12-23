@@ -924,9 +924,12 @@ liveDataTest("the recordings search works as the site's: matches lit, a moment t
   await page.click(".chip >> text=Sabbath class");
   await expect(page).toHaveURL(/feed=classes/);
   await expect(page.locator(".rec__meta").first()).toContainText("Sabbath class");
-  await page.click(".rec >> nth=0");
-  await expect(page).toHaveURL(/\/(watch|note)\//);
-  await expect(page.locator(".watch")).toContainText("Watch from");
+  // A moment partway into a class: a hit at 0:00 (often a class whose title matched) opens at the start.
+  const moment = page.locator(".rec").filter({ has: page.locator(".rec__meta b").filter({ hasNotText: /^0:00$/ }) }).first();
+  const at = (await moment.locator(".rec__meta b").innerText()).trim();
+  await moment.click();
+  await expect(page).toHaveURL(/\/(watch|note)\/.*[?&]t=[1-9]/);
+  await expect(page.locator(".watch")).toContainText(`Watch from ${at}`);
 });
 
 liveDataTest("a quoted phrase in the recordings search is exact", async ({ page }) => {
