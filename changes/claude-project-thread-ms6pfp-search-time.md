@@ -1,0 +1,1 @@
+- In recordings search, a moment's time is now the same second the link opens the recording at.
