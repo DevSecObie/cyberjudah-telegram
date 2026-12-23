@@ -16,11 +16,11 @@ const knownVerse = passage => passage?.kind === "verse"
  * readers get no answers.
  */
 /**
- * answerWaitMs: how long one answer request may take. The Worker gives an answer 55 s
+ * answerWaitMs: how long one answer request may take. The Worker gives an answer 75 s
  * (bot/src/ai.ts SEARCH_ANSWER_DEADLINE_MS) and meters it before and after, so the check waits
  * longer than that: a slow meter is not a missing answer.
  */
-export async function verifyRelease({ url, token, expectedModel, verifySync = false, bibleStrongApp = false, fetcher = fetch, log = console.log, warn = console.warn, allowPaused = false, retryMs = 5_000, answerWaitMs = 75_000 }) {
+export async function verifyRelease({ url, token, expectedModel, verifySync = false, bibleStrongApp = false, fetcher = fetch, log = console.log, warn = console.warn, allowPaused = false, retryMs = 5_000, answerWaitMs = 95_000 }) {
   if (!url || !token || !expectedModel) throw new Error("Set WORKER_URL, BOT_TOKEN and EXPECTED_SEARCH_MODEL for release verification.");
   // Every Search model needs the reader's agreement to its provider, hosted or not (docs/PRIVACY.md);
   // the provider is the shared catalog's, as the server's 428 names it.
