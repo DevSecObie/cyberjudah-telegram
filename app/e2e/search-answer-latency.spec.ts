@@ -25,7 +25,7 @@ const LAUNCH = signed();
 
 const WORDS = ["Melchizedek", "Passover", "Sabbath", "Esau", "tithes", "baptism"];
 /** Past this an answer counts as never arriving; two of those end the run so the job's budget is kept. */
-const DEADLINE_MS = 60_000;
+const DEADLINE_MS = 80_000;
 
 type Outcome = "answered" | "refused" | "timeout";
 type Row = { word: string; attempt: 1 | 2; outcome: Outcome; ms: number };

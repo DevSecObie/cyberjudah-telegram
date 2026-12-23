@@ -72,7 +72,7 @@ test("a single slow or unavailable answer is tried once more; two in a row fail"
     return { ...f, asked: () => n };
   };
   for (const plan of [["timeout"], [503]]) { const f = flaky(plan); await verifyRelease(f.options); assert.equal(f.asked(), 2); }
-  await assert.rejects(verifyRelease(flaky(["timeout", "timeout"]).options), /no reply within 75 s, twice/);
+  await assert.rejects(verifyRelease(flaky(["timeout", "timeout"]).options), /no reply within 95 s, twice/);
   await assert.rejects(verifyRelease(flaky([503, 503]).options), /HTTP 503 \(unavailable\)/);
   // Any other failure is not retried.
   const f = flaky([500]); await assert.rejects(verifyRelease(f.options), /HTTP 500/); assert.equal(f.asked(), 1);

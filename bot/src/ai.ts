@@ -471,11 +471,14 @@ export function searchModel(env: Env): AskModel | null {
 /**
  * How long a search answer may take, retrieval and model together. Past it the reader is told the
  * answer is unavailable, and the keyword results stand, rather than waiting on a stalled model.
- * Uncached answers take 30-50 s in production today (live-smoke's search-answer-latency), so this
- * only cuts off answers that would not come: 55 s. The release check waits 75 s for an answer, which
- * leaves room for the metering before and after.
+ * Uncached answers take 25-55 s in production today (live-smoke's search-answer-latency: 43-54 s
+ * for Melchizedek since retrieval reads more of each class moment), so 55 s cut off answers that
+ * were still coming, the release check's included: 75 s. The release check waits 95 s for an
+ * answer, which leaves room for the metering before and after.
  */
-export const SEARCH_ANSWER_DEADLINE_MS = 55_000;
+export const SEARCH_ANSWER_DEADLINE_MS = 75_000;
+/** A signed-in app reader's one bounded answer (answerApp) keeps its own 55 s. */
+export const APP_ANSWER_DEADLINE_MS = 55_000;
 export class DeadlineError extends Error { constructor(ms: number) { super(`deadline of ${ms} ms passed`); this.name = "DeadlineError"; } }
 /** The work's result, or a DeadlineError once `ms` have passed (the work itself is not cancelled). */
 export function withDeadline<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -541,7 +544,7 @@ export function appAskModels(env: Env, adminId?: number, readers = false): AskMo
   return allowlistedModels(env, [...claudes, ...free]);
 }
 
-export async function answerApp(env: Env, q: string, account: string, history: Turn[] = [], consent: string[] = [], deadlineMs = SEARCH_ANSWER_DEADLINE_MS, options: { model?: string; emit?: (event: AppStudyEvent) => void; study?: boolean; traceId?: string } = {}): Promise<SearchAnswer> {
+export async function answerApp(env: Env, q: string, account: string, history: Turn[] = [], consent: string[] = [], deadlineMs = APP_ANSWER_DEADLINE_MS, options: { model?: string; emit?: (event: AppStudyEvent) => void; study?: boolean; traceId?: string } = {}): Promise<SearchAnswer> {
   const t0 = Date.now();
   const question = q.trim();
   if (question.length > 4000) return { ok: false, reason: "too-long" };
