@@ -924,8 +924,10 @@ liveDataTest("the recordings search works as the site's: matches lit, a moment t
   await page.click(".chip >> text=Sabbath class");
   await expect(page).toHaveURL(/feed=classes/);
   await expect(page.locator(".rec__meta").first()).toContainText("Sabbath class");
-  await page.click(".rec >> nth=0");
-  await expect(page).toHaveURL(/\/(watch|note)\//);
+  // A class whose title holds the words matches from its first second (0:00), which opens the
+  // recording at its start; open the first moment that was said later in the class.
+  await page.locator(".rec").filter({ has: page.locator(".rec__meta b", { hasNotText: /^0:00$/ }) }).first().click();
+  await expect(page).toHaveURL(/\/(watch|note)\/.*[?&]t=[1-9]/);
   await expect(page.locator(".watch")).toContainText("Watch from");
 });
 
