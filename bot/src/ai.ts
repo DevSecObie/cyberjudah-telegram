@@ -254,7 +254,7 @@ export function freeModels(env: Env): Set<string> {
  * is too low for the model chosen. It answers from the retrieved passages in one call
  * (format "plain": no tool rounds); other free models may research up to ASK_FREE_MAX_ROUNDS.
  */
-export const freeModel = (env: Env) => modelOf(env.ASK_FREE_MODEL || "@cf/meta/llama-3.1-8b-instruct-fp8", "@cf/meta/llama-3.1-8b-instruct-fp8");
+export const freeModel = (env: Env) => modelOf(env.ASK_FREE_MODEL || "@cf/google/gemma-4-26b-a4b-it", "@cf/google/gemma-4-26b-a4b-it");
 
 /** Ask is paid from the reader's balance (credits.ts) when ASK_BILLING is "on"; otherwise each person has the abuse limit above. */
 export const creditsOn = (env: Env) => env.ASK_BILLING === "on";

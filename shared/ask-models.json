@@ -861,42 +861,6 @@
    "maxOutput": null
   },
   {
-   "id": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
-   "name": "deepseek-r1-distill-qwen-32b",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "DeepSeek-R1-Distill-Qwen-32B is a model distilled from DeepSeek-R1 based on Qwen2.5.",
-   "format": "plain",
-   "input": 0.497,
-   "output": 4.881,
-   "cacheRead": 0.497,
-   "cacheWrite": 0.497,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/deepseek-ai/deepseek-v4-flash-0731",
-   "name": "deepseek-v4-flash-0731",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "DeepSeek-V4-Flash-0731 is the official release of DeepSeek-V4-Flash, superseding the preview version, with substantially enhanced agentic capabilities.",
-   "format": "chat",
-   "input": 0.44,
-   "output": 1.32,
-   "cacheRead": 0.014,
-   "cacheWrite": 0.44,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/deepseek-ai/deepseek-v4-pro-0813",
-   "name": "deepseek-v4-pro-0813",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "DeepSeek V4 Pro is a high-capability reasoning model from DeepSeek with a one million token context window, built for long-horizon agentic workflows and complex",
-   "format": "chat",
-   "input": 1.32,
-   "output": 3.96,
-   "cacheRead": 0.044,
-   "cacheWrite": 1.32,
-   "maxOutput": null
-  },
-  {
    "id": "@cf/google/gemma-4-26b-a4b-it",
    "name": "gemma-4-26b-a4b-it",
    "provider": "Cloudflare (Workers AI)",
@@ -930,30 +894,6 @@
    "output": 0.4,
    "cacheRead": 0.0605,
    "cacheWrite": 0.0605,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/zai-org/glm-5.2",
-   "name": "glm-5.2",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "Z.ai's flagship agentic coding model",
-   "format": "chat",
-   "input": 1.4,
-   "output": 4.4,
-   "cacheRead": 0.26,
-   "cacheWrite": 1.4,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/zai-org/glm-5.3-flash",
-   "name": "glm-5.3-flash",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "The first natively multimodal model in the GLM-5 series.",
-   "format": "chat",
-   "input": 0.15,
-   "output": 0.5,
-   "cacheRead": 0.03,
-   "cacheWrite": 0.15,
    "maxOutput": null
   },
   {
@@ -1005,42 +945,6 @@
    "maxOutput": null
   },
   {
-   "id": "@cf/moonshotai/kimi-k2.6",
-   "name": "kimi-k2.6",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "Kimi K2.6 is a frontier-scale open-source 1T parameter model with a 262.1k context window, multi-turn tool calling, vision inputs, and structured outputs for ag",
-   "format": "chat",
-   "input": 0.95,
-   "output": 4,
-   "cacheRead": 0.16,
-   "cacheWrite": 0.95,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/moonshotai/kimi-k2.7-code",
-   "name": "kimi-k2.7-code",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "Kimi K2.7 is a frontier-scale open-source 1T parameter model with a 262.1k context window, multi-turn tool calling, vision inputs, and structured outputs for ag",
-   "format": "chat",
-   "input": 0.95,
-   "output": 4,
-   "cacheRead": 0.19,
-   "cacheWrite": 0.95,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/meta/llama-3.1-8b-instruct-fp8",
-   "name": "llama-3.1-8b-instruct-fp8",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "Llama 3.1 8B quantized to FP8 precision",
-   "format": "plain",
-   "input": 0.152,
-   "output": 0.287,
-   "cacheRead": 0.152,
-   "cacheWrite": 0.152,
-   "maxOutput": null
-  },
-  {
    "id": "@cf/meta/llama-3.2-11b-vision-instruct",
    "name": "llama-3.2-11b-vision-instruct",
    "provider": "Cloudflare (Workers AI)",
@@ -1050,30 +954,6 @@
    "output": 0.676,
    "cacheRead": 0.0485,
    "cacheWrite": 0.0485,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/meta/llama-3.2-1b-instruct",
-   "name": "llama-3.2-1b-instruct",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "The Llama 3.2 instruction-tuned text only models are optimized for multilingual dialogue use cases, including agentic retrieval and summarization tasks.",
-   "format": "plain",
-   "input": 0.027,
-   "output": 0.201,
-   "cacheRead": 0.027,
-   "cacheWrite": 0.027,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/meta/llama-3.2-3b-instruct",
-   "name": "llama-3.2-3b-instruct",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "The Llama 3.2 instruction-tuned text only models are optimized for multilingual dialogue use cases, including agentic retrieval and summarization tasks.",
-   "format": "plain",
-   "input": 0.0509,
-   "output": 0.335,
-   "cacheRead": 0.0509,
-   "cacheWrite": 0.0509,
    "maxOutput": null
   },
   {
@@ -1113,18 +993,6 @@
    "maxOutput": null
   },
   {
-   "id": "@cf/nvidia/nemotron-3-120b-a12b",
-   "name": "nemotron-3-120b-a12b",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "NVIDIA Nemotron 3 Super is a hybrid MoE model with leading accuracy for multi-agent applications and specialized agentic AI systems.",
-   "format": "chat",
-   "input": 0.5,
-   "output": 1.5,
-   "cacheRead": 0.5,
-   "cacheWrite": 0.5,
-   "maxOutput": null
-  },
-  {
    "id": "@cf/qwen/qwen2.5-coder-32b-instruct",
    "name": "qwen2.5-coder-32b-instruct",
    "provider": "Cloudflare (Workers AI)",
@@ -1137,18 +1005,6 @@
    "maxOutput": null
   },
   {
-   "id": "@cf/qwen/qwen3-30b-a3b-fp8",
-   "name": "qwen3-30b-a3b-fp8",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "Qwen3 is the latest generation of large language models in Qwen series, offering a comprehensive suite of dense and mixture-of-experts (MoE) models.",
-   "format": "chat",
-   "input": 0.0509,
-   "output": 0.335,
-   "cacheRead": 0.0509,
-   "cacheWrite": 0.0509,
-   "maxOutput": null
-  },
-  {
    "id": "@cf/qwen/qwen3.8-27b",
    "name": "qwen3.8-27b",
    "provider": "Cloudflare (Workers AI)",
@@ -1158,18 +1014,6 @@
    "output": 3.2,
    "cacheRead": 0.05,
    "cacheWrite": 0.45,
-   "maxOutput": null
-  },
-  {
-   "id": "@cf/qwen/qwq-32b",
-   "name": "qwq-32b",
-   "provider": "Cloudflare (Workers AI)",
-   "what": "QwQ is the reasoning model of the Qwen series.",
-   "format": "plain",
-   "input": 0.66,
-   "output": 1,
-   "cacheRead": 0.66,
-   "cacheWrite": 0.66,
    "maxOutput": null
   },
   {

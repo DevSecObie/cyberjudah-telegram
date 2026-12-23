@@ -89,7 +89,7 @@ Settings (`bot/wrangler.jsonc` vars, the same in both environments):
 | `ASK_UNIFIED_BILLING_FEE` | `"0.05"` | Cloudflare's fee on Unified Billing models |
 | `ASK_CONFIRM_ABOVE_USD` | `"0.25"` | A request that may cost more asks first |
 | `ASK_MAX_REQUEST_USD` | `"1.50"` | The most one request may cost |
-| `ASK_FREE_MODEL` | `"@cf/zai-org/glm-5.3-flash"` | The free model |
+| `ASK_FREE_MODEL` | `"@cf/google/gemma-4-26b-a4b-it"` | The free model |
 
 The same index gives the Search screen its "By meaning" mode.
 

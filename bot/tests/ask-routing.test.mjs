@@ -60,7 +60,7 @@ test('catalog routing metadata preserves every existing field and separates capa
   assert.equal(DEFAULT.tier, 'balanced');
   assert.equal(modelOf('claude-opus-5-5').tier, 'frontier');
   assert.equal(modelOf(FAST).tools, true);
-  assert.equal(modelOf('@cf/meta/llama-3.1-8b-instruct-fp8').tools, false);
+  assert.equal(modelOf('@cf/meta/llama-3.2-11b-vision-instruct').tools, false);
 });
 
 test('question depth follows the Mini App rules, including definitions, references and study follow-ups', () => {
@@ -123,7 +123,7 @@ test('quick auto chooses fast free research, even for admins; other questions pr
   for (const q of ['Can you tell me about Judah?', 'What does John 3:16 mean?', 'What does that mean?', 'Go on.']) {
     assert.equal((await api.autoModel(env, q, 0, 77, DEFAULT, free, false)).id, BEST.id, q);
   }
-  const plain = modelOf('@cf/meta/llama-3.1-8b-instruct-fp8');
+  const plain = modelOf('@cf/meta/llama-3.2-11b-vision-instruct');
   assert.equal((await api.autoModel(env, 'John 8:32', 0, 77, BEST, new Set([plain.id]), false)).id, plain.id, 'restricted free menu still works');
 });
 

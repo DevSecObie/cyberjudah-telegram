@@ -18,7 +18,7 @@ async function setup(page: Page, fail = false, provider = "Google") {
     if (!consent.split(",").includes(provider)) return r.fulfill({ status: 428, json: { ok: false, error: "consent", provider } });
     answered.push(new URL(r.request().url()).searchParams.get("q") ?? "");
     if (fail) return r.fulfill({ status: 503, json: { ok: false, error: "unavailable" } });
-    return r.fulfill({ json: { ok: true, provider, model: provider === "Google" ? "google/gemini-2.5-flash-lite" : "@cf/meta/llama-3.1-8b-instruct-fp8", answer: "Melchizedek was king of Salem [1].", sources: [
+    return r.fulfill({ json: { ok: true, provider, model: provider === "Google" ? "google/gemini-2.5-flash-lite" : "@cf/google/gemma-4-26b-a4b-it", answer: "Melchizedek was king of Salem [1].", sources: [
       { n: 1, kind: "verse", title: "Genesis 14:18", url: "/bible/genesis/14#v18", text: "And Melchizedek king of Salem brought forth bread and wine." },
     ] } });
   });
