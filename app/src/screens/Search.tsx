@@ -405,7 +405,8 @@ function Spoken({ q, res, page, onPage }: { q: string; res: SpokenQuery; page: n
 
 /** One matching moment: the class at that second, with the words that matched lit. */
 function Recording({ h, eager }: { h: TeachingHit; eager: boolean }) {
-  const at = Math.max(0, Math.floor(h.start));
+  // Rounded as teachingPath rounds it, so the time shown is the second the link opens at.
+  const at = Math.max(0, Math.round(h.start));
   // The picture of the moment itself when the recording's frames are in; the cover otherwise.
   const board = useBoard(h.video);
   const frame = frameStyle(h.video, board.data, at);
