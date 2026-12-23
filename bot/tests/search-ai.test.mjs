@@ -397,7 +397,7 @@ test("unknown usage or an exhausted reservation prevents a citation retry", asyn
 
 test("citation recovery shares the original deadline; greetings do not need invented citations", async t => {
   const now = Date.now();
-  const first = fixture(t, () => { t.mock.method(Date, "now", () => now + 56_000); return modelReply("Uncited draft."); });
+  const first = fixture(t, () => { t.mock.method(Date, "now", () => now + 76_000); return modelReply("Uncited draft."); });
   const r = await answerSearch(first.env, "Melchizedek", 7, ["Google"]);
   assert.equal(r.state, "no-cited-answer");
   assert.equal(first.sent.filter(s => s.model === GOOGLE).length, 1);
