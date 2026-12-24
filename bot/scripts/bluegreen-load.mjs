@@ -161,6 +161,16 @@ export async function bluegreenLoad(sql, run, { tables = SEARCH.tables, probe = 
 
 async function loadHeld(sql, run, { tables, probe, maxBytes, log, tag, renew }) {
   await run(tables.map((t) => `DROP TABLE IF EXISTS ${t}_next;`).join("\n"));
+  // The older copy goes before the load, not at the switch: a database holds the live tables and
+  // the spare being loaded, never a third copy, so a growing index still fits under D1's size cap.
+  // The live tables are untouched until the switch. Each drop runs on its own, as it can hold the
+  // database for a minute or two.
+  for (const t of tables) {
+    if (!(await exists(run, `${t}_prev`))) continue;
+    const t0 = Date.now();
+    await run(`DROP TABLE IF EXISTS ${t}_prev;`);
+    log(`dropped the older copy ${t}_prev in ${Math.round((Date.now() - t0) / 1000)} s`);
+  }
   // A function opens the file only now, and its lines are taken at once: a stream like readline
   // reads on while the loader waits on a query, and lines it reads before anyone listens are lost.
   const text = typeof sql === "function" ? sql() : sql;
@@ -197,7 +207,7 @@ async function loadHeld(sql, run, { tables, probe, maxBytes, log, tag, renew }) 
   // Switch in one transaction: live -> _prev, next -> live.
   await renew();
   const swap = [];
-  for (const t of tables) swap.push(`DROP TABLE IF EXISTS ${t}_prev;`);
+  for (const t of tables) swap.push(`DROP TABLE IF EXISTS ${t}_prev;`); // already gone; kept for safety
   for (const t of tables) if (await exists(run, t)) swap.push(`ALTER TABLE ${t} RENAME TO ${t}_prev;`);
   for (const t of tables) swap.push(`ALTER TABLE ${t}_next RENAME TO ${t};`);
   try {

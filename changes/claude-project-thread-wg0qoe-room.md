@@ -1,0 +1,1 @@
+- The daily teachings and search loads drop the older copy before loading the new one, so the database holds two copies at most and stays under its size limit.
