@@ -119,6 +119,25 @@ test("a switch that went through but reported an error (a retried timeout) still
   assert.equal(db.prepare("SELECT count(*) AS n FROM teaching_passages").get().n, 3);
 });
 
+test("the older copy is dropped before the load, so the database never holds three copies", async () => {
+  const { db, run } = sqlite();
+  const opts = { ...TEACHINGS, maxBytes: 300 };
+  await bluegreenLoad(teachingsSql(["god first"]), run, opts);
+  await bluegreenLoad(teachingsSql(["god second", "x"]), run, opts);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM teaching_passages_prev").get().n, 1);
+  let copies = 0;
+  const watched = async (sql) => {
+    const out = await run(sql);
+    const names = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('teaching_passages', 'teaching_passages_prev', 'teaching_passages_next')").all();
+    copies = Math.max(copies, names.length);
+    return out;
+  };
+  await bluegreenLoad(teachingsSql(["god third", "x", "y"]), watched, opts);
+  assert.equal(copies, 2, "live and spare only, never live, spare and an older copy");
+  assert.equal(db.prepare("SELECT count(*) AS n FROM teaching_passages").get().n, 3);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM teaching_passages_prev").get().n, 2);
+});
+
 test("batches stay under the size, one oversized statement goes alone", () => {
   assert.deepEqual(batches(["aaaa", "bbbb", "cccc", "x".repeat(20)], 10).map((b) => b.length), [2, 1, 1]);
 });
