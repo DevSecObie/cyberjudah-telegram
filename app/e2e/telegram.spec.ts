@@ -1025,7 +1025,8 @@ test("a verse links to each class that read it, on YouTube at that moment", asyn
   if (process.env.SHOTS) { await tag.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/watch-links.png` }); }
   await tag.click();
   const opened = await page.evaluate(() => (window as unknown as { __tg: { log: unknown[][] } }).__tg.log.filter((l) => l[0] === "openLink"));
-  expect(opened.at(-1)?.[1]).toBe("https://www.youtube.com/watch?v=36emQd9wjts&t=3633s");
+  // The second moves when the notes are re-timed, so only the class and a moment are pinned.
+  expect(opened.at(-1)?.[1]).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=36emQd9wjts&t=\d+s$/);
   // In this chapter (Bible Strong's ChapterEntities): the people named, as a stack of avatars at the end of the text.
   const stack = page.locator(".bs-entities__stack");
   await stack.scrollIntoViewIfNeeded();
@@ -1053,7 +1054,7 @@ test("a verse's Comments hold each class's own breakdown of it, and watch from t
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/comments.png` });
   await card.locator(".bs-comment__watch").click();
   const opened = await page.evaluate(() => (window as unknown as { __tg: { log: unknown[][] } }).__tg.log.filter((l) => l[0] === "openLink"));
-  expect(opened.at(-1)?.[1]).toBe("https://www.youtube.com/watch?v=rBRp1JXmK6U&t=2035s");
+  expect(opened.at(-1)?.[1]).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=rBRp1JXmK6U&t=\d+s$/);
 });
 
 test("in the Bible, an open sheet shows Telegram's back button and closes with it or a swipe down", async ({ page }) => {
@@ -2282,13 +2283,16 @@ test("the bar is Bible Strong's: icons only, it stays while a page scrolls and s
   await expect(bar.getByRole("button", { name: "Search", exact: true })).not.toHaveAttribute("aria-current");
 });
 
+// A camp recording: notes are written for the main classes only, so this one stays without them.
+const NO_NOTES = "-0R6K8gSNAI";
+
 test("a class without notes says so on its page, and its notes can be requested", async ({ page }) => {
   const asked = await mockNoteRequests(page);
   // The reader lets the bot write to them when asked (outside Telegram the popup never answers).
   await page.addInitScript(() => {
     const t = setInterval(() => { const w = (window as unknown as { Telegram?: { WebApp?: { requestWriteAccess?: (cb: (ok: boolean) => void) => void } } }).Telegram?.WebApp; if (w?.requestWriteAccess) { w.requestWriteAccess = (cb) => cb(true); clearInterval(t); } }, 1);
   });
-  await page.goto(`/watch/UJ0nRIVRPls?t=339${LAUNCH}`);
+  await page.goto(`/watch/${NO_NOTES}?t=339${LAUNCH}`);
   const wanted = page.locator(".notes-wanted");
   await expect(wanted).toContainText("No notes for this class yet");
   // "Tell me" starts off: the reader turns it on themselves (#622).
@@ -2300,7 +2304,7 @@ test("a class without notes says so on its page, and its notes can be requested"
   await ask.click();
   await expect(ask).toHaveText("Notes requested · you and 2 others");
   await expect(wanted).toContainText("We'll message you here when the notes are ready.");
-  expect(asked).toEqual([{ video: "UJ0nRIVRPls", title: expect.any(String), tell: true }]);
+  expect(asked).toEqual([{ video: NO_NOTES, title: expect.any(String), tell: true }]);
 });
 
 test("a reader who leaves \"Tell me\" off is counted, and can turn it on later", async ({ page }) => {
@@ -2308,7 +2312,7 @@ test("a reader who leaves \"Tell me\" off is counted, and can turn it on later",
   await page.addInitScript(() => {
     const t = setInterval(() => { const w = (window as unknown as { Telegram?: { WebApp?: { requestWriteAccess?: (cb: (ok: boolean) => void) => void } } }).Telegram?.WebApp; if (w?.requestWriteAccess) { w.requestWriteAccess = (cb) => cb(true); clearInterval(t); } }, 1);
   });
-  await page.goto(`/watch/UJ0nRIVRPls?t=339${LAUNCH}`);
+  await page.goto(`/watch/${NO_NOTES}?t=339${LAUNCH}`);
   const wanted = page.locator(".notes-wanted");
   const tell = wanted.getByRole("switch", { name: "Tell me when they're ready" });
   await expect(tell).toHaveAttribute("aria-checked", "false");
